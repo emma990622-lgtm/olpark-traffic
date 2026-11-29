@@ -1,7 +1,165 @@
 {
   "built": "2026-11-29",
   "method": "공연 종료 후 그 문으로 나간 차의 절반이 통과한 시각(문 단위, 들어온 문 가정 없음) + 고른 주차 구역에서 가장 가까운 문보다 먼 거리의 이동 시간(공원 안 시속 10km 가정)",
-  "basis": "올림픽공원 차량 이용현황(2024년 3월~2025년 12월)의 KSPO DOME 공연 171회 출차 기록 기준. 공연이 끝난 뒤 그 문으로 나간 차의 절반이 빠져나간 시각(종료 시각이 확인된 공연 11회 약 32분, 문 사이 차이는 165회 비교)에, 고른 주차 구역에서 가장 가까운 문보다 더 가야 하는 거리의 이동 시간(공원 안 시속 10km로 가정)을 더한 값. 줄에서 기다린 시간을 직접 잰 값은 아님.",
+  "basis": "올림픽공원 차량 이용현황(2024년 3월~2025년 12월)의 KSPO DOME 공연 171회 출차 기록으로 문마다 차가 빠져나가는 때를 비교하고, 고른 주차 구역에서 문까지 더 가야 하는 거리(공원 안 시속 10km로 가정)를 더해 순서를 매겼어요. 차이가 3분 미만이면 '시간 차이 작음'으로 보여 줘요. 지난 공연 165회에 맞춰 보면, '가장 빠름'으로 고른 문이 실제로 가장 빨랐던 경우는 10번 중 7번쯤이에요. 공연마다 달라질 수 있어요.",
+  "closeMin": 3,
+  "rankCheck": {
+    "shows": 165,
+    "closeMin": 3,
+    "clear": {
+      "cases": 6,
+      "bestPct": 74,
+      "within2Pct": 83
+    },
+    "close": {
+      "cases": 9,
+      "bestPct": 56,
+      "within2Pct": 71
+    },
+    "all": {
+      "cases": 15,
+      "bestPct": 63,
+      "within2Pct": 76
+    },
+    "cases": [
+      {
+        "zone": "북2",
+        "direction": "방면 없음",
+        "pick": "북2",
+        "gapMin": 3.0,
+        "clear": true,
+        "bestPct": 68,
+        "within2Pct": 80
+      },
+      {
+        "zone": "북2",
+        "direction": "올림픽대교 · 강북 · 김포방향",
+        "pick": "북2",
+        "gapMin": 5.5,
+        "clear": true,
+        "bestPct": 80,
+        "within2Pct": 88
+      },
+      {
+        "zone": "북2",
+        "direction": "잠실 · 강남 · 서초",
+        "pick": "북2",
+        "gapMin": 2.8,
+        "clear": false,
+        "bestPct": 67,
+        "within2Pct": 79
+      },
+      {
+        "zone": "북2",
+        "direction": "송파 · 가락 · 분당 · 판교",
+        "pick": "북2",
+        "gapMin": 0.3,
+        "clear": false,
+        "bestPct": 47,
+        "within2Pct": 63
+      },
+      {
+        "zone": "북2",
+        "direction": "천호 · 강동 · 하남 · 구리",
+        "pick": "북2",
+        "gapMin": 3.6,
+        "clear": true,
+        "bestPct": 73,
+        "within2Pct": 84
+      },
+      {
+        "zone": "동2",
+        "direction": "방면 없음",
+        "pick": "동2",
+        "gapMin": 2.0,
+        "clear": false,
+        "bestPct": 58,
+        "within2Pct": 74
+      },
+      {
+        "zone": "동2",
+        "direction": "올림픽대교 · 강북 · 김포방향",
+        "pick": "동2",
+        "gapMin": 0.5,
+        "clear": false,
+        "bestPct": 41,
+        "within2Pct": 61
+      },
+      {
+        "zone": "동2",
+        "direction": "잠실 · 강남 · 서초",
+        "pick": "남2",
+        "gapMin": 1.2,
+        "clear": false,
+        "bestPct": 52,
+        "within2Pct": 66
+      },
+      {
+        "zone": "동2",
+        "direction": "송파 · 가락 · 분당 · 판교",
+        "pick": "동2",
+        "gapMin": 1.4,
+        "clear": false,
+        "bestPct": 58,
+        "within2Pct": 72
+      },
+      {
+        "zone": "동2",
+        "direction": "천호 · 강동 · 하남 · 구리",
+        "pick": "동2",
+        "gapMin": 2.4,
+        "clear": false,
+        "bestPct": 64,
+        "within2Pct": 78
+      },
+      {
+        "zone": "남2",
+        "direction": "방면 없음",
+        "pick": "남2",
+        "gapMin": 4.0,
+        "clear": true,
+        "bestPct": 66,
+        "within2Pct": 78
+      },
+      {
+        "zone": "남2",
+        "direction": "올림픽대교 · 강북 · 김포방향",
+        "pick": "남2",
+        "gapMin": 2.2,
+        "clear": false,
+        "bestPct": 62,
+        "within2Pct": 74
+      },
+      {
+        "zone": "남2",
+        "direction": "잠실 · 강남 · 서초",
+        "pick": "남2",
+        "gapMin": 6.2,
+        "clear": true,
+        "bestPct": 81,
+        "within2Pct": 87
+      },
+      {
+        "zone": "남2",
+        "direction": "송파 · 가락 · 분당 · 판교",
+        "pick": "남2",
+        "gapMin": 4.6,
+        "clear": true,
+        "bestPct": 75,
+        "within2Pct": 81
+      },
+      {
+        "zone": "남2",
+        "direction": "천호 · 강동 · 하남 · 구리",
+        "pick": "남2",
+        "gapMin": 1.6,
+        "clear": false,
+        "bestPct": 55,
+        "within2Pct": 70
+      }
+    ],
+    "note": "같은 공연으로 만든 값을 다시 맞춰 본 것이고 공원 안 이동·도로 시간은 고정이라, 실제보다 조금 후한 수치"
+  },
   "source": "한국체육산업개발 '올림픽공원 차량 이용현황'(문화 빅데이터 플랫폼, 2024-03~2025-12) — KSPO DOME 공연 171회, 문별 1분 단위 출차 대수(모든 차)",
   "gateHalfAfterEnd": {
     "base": 32.0,

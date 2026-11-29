@@ -162,33 +162,35 @@
       };
     }).sort((first, second) => first.score - second.score);
 
+    // 문별 '약 N분'은 보이지 않는다(공연마다 ±10분쯤 달라 정밀하지 않음, 2026-11-29 주인 결정).
+    // 순위와 '약 N분 더 소요'만 보이고, 차이가 closeMin(3분) 미만이면 '시간 차이 작음'.
+    const closeMin = Number.isFinite(gateTimeData?.closeMin) ? gateTimeData.closeMin : 3;
+    const gap = score => +(score - routes[0].score).toFixed(1);
+    const clearBest = routes.length < 2 || gap(routes[1].score) >= closeMin;
     const cards = routes.map((route, index) => {
-      const difference = +(route.score - routes[0].score).toFixed(1);
-      const label = difference === 0 ? "가장 빠름" : difference < 1 ? "시간 차이 작음" : `${index + 1}순위`;
-      const detail = difference > 0 ? `<p class="exit-option-difference">가장 빠른 출구보다 약 ${difference}분 더 소요</p>` : "";
-      const gateTime = route.gateMinutes === null ? "자료 없음" : `약 ${route.gateMinutes}분`;
-      const totalTime = hasGateTimes && compareRoad
-        ? `<div class="exit-option-time"><dt>${direction.hub}까지</dt><dd>약 ${route.score}분</dd></div>`
-        : "";
-      return `<li class="exit-option${difference === 0 ? " is-recommended" : ""}">
+      const difference = gap(route.score);
+      const close = difference < closeMin;
+      const label = index === 0
+        ? (clearBest ? "가장 빠름" : "시간 차이 작음")
+        : (close ? "시간 차이 작음" : `${routes.filter(other => other.score < route.score).length + 1}순위`);   // 값이 같으면 같은 순위
+      const detail = !close
+        ? `<p class="exit-option-difference">가장 빠른 출구보다 약 ${Math.round(difference)}분 더 소요</p>`
+        : (label === "시간 차이 작음" ? `<p class="exit-option-difference">출구 사이 차이 ${closeMin}분 미만</p>` : "");
+      return `<li class="exit-option${close ? " is-recommended" : ""}">
         <div class="exit-option-header">
           <strong class="exit-option-name">${GATE(route.gate)}</strong>
           <span class="exit-option-rank">${label}</span>
         </div>
-        <dl class="exit-option-times">
-          <div class="exit-option-time"><dt>공연 종료 후 출구 통과</dt><dd>${gateTime}</dd></div>
-          ${totalTime}
-        </dl>
         ${detail}
         <p class="exit-option-route"><span>이동 경로</span><b>${route.path}</b></p>
       </li>`;
     });
     const basis = hasGateTimes
-      ? (gateTimeData.basis || `종료 시각이 확인된 과거 KSPO DOME 공연 ${history.shows}회의 차량 출구 통과 중앙값.`)   // 기준 문구는 gate_after_end.json(scripts/37)이 줌
-      : "올림픽공원 과거 출차 기록의 출구 간 시간 차이.";
-    const roadBasis = compareRoad ? ` ${direction.hub}까지는 서울시 도로 실측 기준 주행 시간을 더한 값.` : "";
+      ? (gateTimeData.basis || "올림픽공원 과거 KSPO DOME 공연의 문별 출차 기록으로 순서를 매겼어요.")   // 기준 문구는 gate_after_end.json(scripts/37)이 줌
+      : "올림픽공원 과거 출차 기록의 출구 간 시간 차이로 순서를 매겼어요.";
+    const roadBasis = compareRoad ? ` ${direction.hub}까지 가는 둘레 도로 주행 시간(서울시 도로 속도 기준)도 더해 비교해요.` : "";
     out.innerHTML = `<ul class="exit-options" aria-label="출구별 비교">${cards.join("")}</ul>
-      <details class="exit-time-basis"><summary>예상 시간 기준</summary><p>${basis}${roadBasis}</p></details>`;
+      <details class="exit-time-basis"><summary>순위 기준</summary><p>${basis}${roadBasis}</p></details>`;
   }
 
   // 날씨

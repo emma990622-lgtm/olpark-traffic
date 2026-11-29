@@ -171,10 +171,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
   font-weight:700;
 }
 .exit-option-difference {margin:5px 0 0;font-size:15px;color:var(--exit-ink)}
-.exit-option-times {display:grid;gap:5px;margin:8px 0 0}
-.exit-option-time {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 10px}
-.exit-option-time dt {font-size:15px;color:var(--ink)}
-.exit-option-time dd {margin:0;color:var(--exit-ink);font-size:20px;font-weight:700}
 .exit-time-basis p {margin:0 0 12px;color:var(--ink-2)}
 .exit-option-route {
   margin:10px 0 0;
