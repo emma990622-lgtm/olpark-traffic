@@ -185,15 +185,11 @@
         <p class="exit-option-route"><span>이동 경로</span><b>${route.path}</b></p>
       </li>`;
     });
-    const basis = hasGateTimes
-      ? (gateTimeData.basis || "올림픽공원 과거 KSPO DOME 공연의 문별 출차 기록으로 순서를 매겼어요.")   // 기준 문구는 gate_after_end.json(scripts/37)이 줌
-      : "올림픽공원 과거 출차 기록의 출구 간 시간 차이로 순서를 매겼어요.";
-    const roadBasis = compareRoad ? ` ${direction.hub}까지 가는 둘레 도로 주행 시간(서울시 도로 속도 기준)도 더해 비교해요.` : "";
-    out.innerHTML = `<ul class="exit-options" aria-label="출구별 비교">${cards.join("")}</ul>
-      <details class="exit-time-basis"><summary>순위 기준</summary><p>${basis}${roadBasis}</p></details>`;
+    out.innerHTML = `<ul class="exit-options" aria-label="출구별 비교">${cards.join("")}</ul>`;   // '순위 기준' 접힌 설명은 뺌(2026-11-29 주인 결정)
   }
 
-  // 날씨
+  // 날씨: 공연 시간대(시작 1시간 전 ~ 4시간 30분 뒤)에 비·눈 예보가 있는지만 한 줄로 알린다(/api/weather, 24시간 앞까지).
+  // 예전의 '비·추위 때 출차가 몇 분 늦는지' 숫자는 뺌 — 다시 계산해 보니 지연이 아니었음(docs/weather_recheck.md, 2026-11-29 주인 결정).
   let wxAll = null, wxSeq = 0;
   function show() {                                       // 고른 공연의 날짜·시작 시각
     const d = $("date") && $("date").value;
@@ -201,68 +197,40 @@
     const m = o && o.textContent.match(/^(\d{1,2}:\d{2})\s+(.+?)\s+·/);
     return d && m ? { date: d, start: m[1], venue: m[2] } : null;
   }
-  async function forecastRain(s) {                       // 출차 시간대(시작 2.5~4.5시간 뒤) 예보
+  async function forecast(s) {
     if (!wxAll) {
       try {
         const r = await fetch("/api/weather");
         if (!r.ok) throw new Error(r.status);
         wxAll = (await r.json()).hours || [];
-      } catch (_) { return { none: "날씨 예보 불러오기 실패" }; }
+      } catch (_) { return null; }                        // 예보를 못 받으면 문구를 숨긴다
     }
-    const t0 = toMin(s.start) + 150, t1 = toMin(s.start) + 270;
+    const t0 = toMin(s.start) - 60, t1 = toMin(s.start) + 270;
+    let need = 0;
     const hs = [];
     for (let m = t0; m <= t1; m += 60) {
+      need++;
       const day = new Date(s.date + "T00:00:00"); day.setMinutes(m);
       const ds = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
       const h = wxAll.find((x) => x.date === ds && x.hour === day.getHours());
       if (h) hs.push(h);
     }
-    if (!hs.length) return { none: "공연 시간대 예보 없음 (24시간 이내 예보 제공)" };
-    const rain = hs.reduce((a, h) => a + (h.precip || 0), 0);
-    const temps = hs.map((h) => h.temp).filter((v) => v != null);
-    return { rain, temp: temps.length ? Math.min(...temps) : null };
+    const wet = hs.filter((h) => (h.type && h.type !== "없음") || (h.precip || 0) >= 0.5);
+    const snow = wet.some((h) => /눈/.test(h.type || "")), rain = wet.some((h) => !/눈/.test(h.type || "") || /비/.test(h.type || ""));
+    return { wet: wet.length > 0, kind: snow && rain ? "비나 눈" : snow ? "눈" : "비", complete: hs.length === need };
   }
-  const sg = (v) => { const r = Math.round(v); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r); };
-  const span = (e) => `${sg(e.min)}분(95% 범위 ${sg(e.lo)}~${sg(e.hi)}분)`;
-  const dur = (m) => {
-    const r = Math.round(m);
-    if (r < 60) return `${r}분`;
-    const h = Math.floor(r / 60), mm = r % 60;
-    return mm ? `${h}시간 ${mm}분` : `${h}시간`;
-  };
   async function renderWx() {
-    const W = J.weather, mine = ++wxSeq;
-    const mode = $("egWx").value;
+    const box = $("egWeather"), mine = ++wxSeq;
     const s = show();
-    let rain = mode === "rain", cold = mode === "cold", note = "";
-    if (mode === "auto") {
-      if (!s || s.venue !== "KSPO DOME") note = "KSPO DOME 공연 예보만 제공";
-      else {
-        const f = await forecastRain(s);
-        if (mine !== wxSeq) return;
-        if (f.none) note = f.none;
-        else {
-          rain = f.rain >= 1; cold = f.temp != null && f.temp < 0;
-          note = `서울시 예보: 출차 시간대 비 ${Math.round(f.rain * 10) / 10}mm${f.temp != null ? `, 기온 ${f.temp}도` : ""}.`;
-        }
-      }
-    }
-    const T = W.effectTour;
-    const A = W.afterEnd && W.afterEnd.dry;
-    let txt;
-    if (rain || cold) {
-      const comparison = rain ? T.wet : T.cold;
-      txt = `동일 공연 회차 ${comparison.shows}회 비교<br>
-        차량 50% 출차 ${span(comparison.p50)}<br>
-        차량 90% 출차 ${span(comparison.p90)}`;
-    } else {
-      const p50 = A ? A.p50.med : W.dryMedian.p50;
-      const p90 = A ? A.p90.med : W.dryMedian.p90;
-      txt = `공연 ${A ? "종료" : "시작"} 후 출차 중앙값<br>차량 50% 약 ${dur(p50)} · 90% 약 ${dur(p90)}`;
-    }
-    $("egWeather").innerHTML = (note ? `<p class="muted small" style="margin:0 0 6px">${note}</p>` : "") + `<div class="eg-wx">${txt}</div>`;
+    const f = s ? await forecast(s) : null;
+    if (mine !== wxSeq) return;
+    let txt = "";
+    if (f && f.wet) txt = `공연 시간대에 ${f.kind} 예보가 있어요.`;
+    else if (f && f.complete) txt = "공연 시간대에 비 예보가 없어요.";
+    else if (f) txt = "공연 시간대 날씨 예보는 공연 하루 전부터 볼 수 있어요.";
+    box.textContent = txt;
+    box.hidden = !txt;
   }
-  $("egWx").addEventListener("change", renderWx);
   $("date").addEventListener("change", () => setTimeout(renderWx, 0));
   $("event").addEventListener("change", renderWx);
 

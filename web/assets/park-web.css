@@ -62,7 +62,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
 .park-web .eg-reco p {font-size:16px;line-height:1.9;margin-top:12px}.park-web .eg-gate {font-size:27px;color:var(--accent)}
 .park-web .eg-wx {font-size:16px;line-height:1.9}
 .park-web .footnote,.park-web .small {font-size:14px!important;line-height:1.85}
-.source-detail {margin-top:16px}.weather-detail {margin-top:22px;border-bottom:1px solid var(--line)}
+.source-detail {margin-top:16px}.weather-line {margin:18px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
 .park-web table.list {font-size:14px;min-width:0}.park-web table.list th,.park-web table.list td {padding:13px 9px;line-height:1.7}
 .park-web .chip {font-size:13px!important;padding:4px 8px}
 .park-web .table-scroll {overflow:auto}
@@ -171,7 +171,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
   font-weight:700;
 }
 .exit-option-difference {margin:5px 0 0;font-size:15px;color:var(--exit-ink)}
-.exit-time-basis p {margin:0 0 12px;color:var(--ink-2)}
 .exit-option-route {
   margin:10px 0 0;
   padding:9px 11px;

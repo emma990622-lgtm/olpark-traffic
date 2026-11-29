@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/style.css?v=8">
 <link rel="stylesheet" href="https://spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css">
-<link rel="stylesheet" href="assets/park-web.css?v=9">
+<link rel="stylesheet" href="assets/park-web.css?v=10">
 </head>
 <body class="park-web">
 <a class="skip-link" href="#journeyTitle">본문으로 바로가기</a>
@@ -79,11 +79,7 @@
     <div data-car="guide" hidden>
     <h2>출구 비교</h2>
     <div id="egResult" role="status" style="margin-top:12px"></div>
-    <details class="weather-detail"><summary>날씨에 따른 출차 시간 확인</summary>
-    <div style="margin-bottom:8px;max-width:22em"><label class="field" for="egWx">날씨</label>
-      <select id="egWx"><option value="auto">공연 날 예보 사용(24시간 앞까지)</option><option value="dry">보통 날씨</option><option value="rain">비</option><option value="cold">추위 (체감 0도 미만)</option></select></div>
-    <div id="egWeather" role="status">불러오는 중…</div>
-    </details><p id="egSrc" hidden></p>
+    <p id="egWeather" class="eg-wx weather-line" role="status" hidden></p><p id="egSrc" hidden></p>
     </div>
   </section>
   <section class="card" id="visitorCard" data-journey="arrival" aria-labelledby="journeyTitle" hidden>
@@ -117,7 +113,7 @@
 <script src="assets/map3d.js?v=ped5"></script>
 <script src="assets/audience.js?v=all-park"></script>
 <script src="assets/visitor.js?v=all-park-3"></script>
-<script src="assets/exit_gate.js?v=all-park-5"></script>
+<script src="assets/exit_gate.js?v=all-park-6"></script>
 <script src="assets/park-journey.js?v=7"></script>
 </body>
 </html>
