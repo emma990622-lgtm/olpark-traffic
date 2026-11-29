@@ -1,0 +1,59 @@
+{
+ "date": "2026-11-29",
+ "start": "17:00",
+ "title": "",
+ "built": "2026-11-29 23:50",
+ "points": 135,
+ "from": "12:29",
+ "to": "23:30",
+ "ghost": 821,
+ "gapsOver10min": 0,
+ "note": "근사 실제는 공원 주차장 전체 대수(실시간 값 − 안 닫힌 출차 기록 보정)로 잰 값이라 관객 차만 센 입출차 기록과 정의가 달라요. 지난 공연 한 회(2025-03-01)로 시험했을 때 근사 실제가 입출차 기록 기준보다 출차는 30분쯤 이르게 나왔어요. 방향을 보는 참고값이에요.",
+ "entry": {
+  "base": 885,
+  "peak": 2390,
+  "rise": 1505,
+  "firstMin": -271,
+  "half": {
+   "pred": -123,
+   "predRange": [
+    -162,
+    -105
+   ],
+   "obs": -95,
+   "diff": 28
+  },
+  "most": {
+   "pred": -30,
+   "predRange": [
+    -38,
+    -20
+   ],
+   "obs": -25,
+   "diff": 5
+  }
+ },
+ "exit": {
+  "state": "found",
+  "peakAfterStart": 2346,
+  "detMin": 170,
+  "detTime": "19:50",
+  "low": 265,
+  "gone": 2081,
+  "lastMin": 390,
+  "half": {
+   "predLive": 176,
+   "predBefore": 206,
+   "obs": 185,
+   "diffLive": 9,
+   "diffBefore": -21
+  },
+  "most": {
+   "predLive": 215,
+   "predBefore": 251,
+   "obs": 235,
+   "diffLive": 20,
+   "diffBefore": -16
+  }
+ }
+}
