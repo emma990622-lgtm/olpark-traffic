@@ -184,7 +184,7 @@
       </li>`;
     });
     const basis = hasGateTimes
-      ? `종료 시각이 확인된 과거 KSPO DOME 공연 ${history.shows}회의 차량 출구 통과 중앙값.`
+      ? (gateTimeData.basis || `종료 시각이 확인된 과거 KSPO DOME 공연 ${history.shows}회의 차량 출구 통과 중앙값.`)   // 기준 문구는 gate_after_end.json(scripts/37)이 줌
       : "올림픽공원 과거 출차 기록의 출구 간 시간 차이.";
     const roadBasis = compareRoad ? ` ${direction.hub}까지는 서울시 도로 실측 기준 주행 시간을 더한 값.` : "";
     out.innerHTML = `<ul class="exit-options" aria-label="출구별 비교">${cards.join("")}</ul>
