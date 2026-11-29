@@ -4,7 +4,7 @@
   입력: data/raw/vhcle_use/*.csv            한국체육산업개발 '올림픽공원 차량 이용현황'(2024-03~2025-12, 원본은 주인 PC·작업 사본에만 있음)
         data/processed/exit_weather_shows.csv  KSPO DOME 공연 171회(날짜·시작 시각)
         data/processed/show_runtime_known.csv  실제 종료 시각이 확인된 공연(기사 등)
-        web/data/pedestrian_network.geojson    공원 안 차도(주차장→문 거리 계산용, OpenStreetMap 기반)
+        data/processed/pedestrian_network.geojson    공원 안 차도(주차장→문 거리 계산용, OpenStreetMap 기반)
   출력: data/processed/gate_congestion_shows.csv  공연·문별 혼잡 구간(시작·끝·길이·빠진 차·처리량·절반·90% 통과 시각)
         data/processed/gate_congestion.json       문별 요약, 문끼리 차이, 종료 시각 기준 값, 대기 시간 범위, 주차장→문 거리
   ※ 분석용이다. web/ 아래 화면·데이터는 건드리지 않는다.
@@ -82,7 +82,7 @@ def q(x, ps=(0.25, 0.5, 0.75)):
 
 
 def lot_distances():
-    fs = json.loads((ROOT / "web" / "data" / "pedestrian_network.geojson").read_text(encoding="utf-8"))["features"]
+    fs = json.loads((ROOT / "data" / "processed" / "pedestrian_network.geojson").read_text(encoding="utf-8"))["features"]
     hav = lambda a, b: math.hypot((a[0] - b[0]) * 88200, (a[1] - b[1]) * 111000)
     adj, pos = collections.defaultdict(list), {}
     for f in fs:

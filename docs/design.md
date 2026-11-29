@@ -81,7 +81,7 @@
 - **`web/index.html`**:
   - `id`: `date`, `event`, `eventInfo`, `mode`, `transitSection`, `stGpsBtn`, `stGpsNote`, `stations`, `stationTip`, `walkSrc`, `exitGate`, `egGpsBtn`, `egGpsNote`, `egZone`, `egWay`, `egResult`, `egWeather`, `egSrc`, `visitorCard`, `vfStatus`, `vfChart`, `vfNote`, `vfSrc`, `mapGpsBtn`, `mapGpsNote`, `map3d`, `legend3d`, `flat`, `map`, `legend`, `roadNote`
   - `data-*`: `#mode` 내부 버튼의 `data-v="car"`, `data-v="transit"` / `#egZone` 버튼의 `data-g` / `#egWay` 버튼의 `data-w` / `.gps-bar` 내부 끄기 버튼의 `data-gps-off`
-- (운영자 화면 `web/operator.html`은 2026-11-21 사이트에서 내려 `archive/operator/`에 보관 — 다시 살리면 그때의 id 목록은 git 기록 참고)
+- (운영자 화면은 2026-11-21 사이트에서 내렸고 2026-11-29 저장소에서도 지움. 이 문서의 운영자 화면 항목과 `style.css`에 남은 운영자용 규칙(`.kpis`, `.heat`, `.timectl`, `.brief` 등)은 지금 화면에서 쓰지 않는다 — 다시 살리려면 git 기록 참고)
 
 ---
 

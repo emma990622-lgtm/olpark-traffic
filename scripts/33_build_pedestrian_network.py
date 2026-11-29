@@ -16,7 +16,7 @@
 
 출력:
   - web/data/pedestrian_overpass.geojson (지도 즉시 표시용 경량 레이어)
-  - web/data/pedestrian_network.geojson  (다층·경사 반영 도보 경로 탐색 그래프)
+  - data/processed/pedestrian_network.geojson  (다층·경사 반영 도보 경로 탐색 그래프)
 """
 import heapq
 import json
@@ -712,7 +712,7 @@ def main():
         },
         "features": features,
     }
-    out_path = ROOT / "web/data/pedestrian_network.geojson"
+    out_path = ROOT / "data/processed/pedestrian_network.geojson"
     out_path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     overpass_vis = {

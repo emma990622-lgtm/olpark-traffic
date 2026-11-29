@@ -76,21 +76,9 @@ const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const DEFAULT_SHOW_MIN = 150;
 
 // ---------- 지하철 시간 ----------
-// 운행: 서울교통공사 역간 표준 운행시간(/api/subway) + 중간역 정차 30초씩. 못 받으면 정거장당 2분 가정.
+// 운행: 정거장당 2분 가정 + 중간역 정차 30초씩. (역간 표준 운행시간을 받던 /api/subway는 2026-11-29 정리 때 지움 — SUBWAY.official은 늘 null)
 // 개찰·대기 5분, 환승 5분은 가정값.
 const SUBWAY = { perStopMin: 2, dwellMin: 0.5, waitMin: 5, transferMin: 5, official: null };
-
-async function loadSubwayTimes() {
-  try {
-    const j = await fetch("/api/subway").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    const byLine = {};
-    (j.rows || []).forEach((r, i) => {
-      const [m, sec] = String(r.HM).split(":").map(Number);
-      (byLine[r.SBWY_ROUT_LN] = byLine[r.SBWY_ROUT_LN] || []).push({ name: r.SBWY_STNS_NM, min: m + (sec || 0) / 60, i });
-    });
-    SUBWAY.official = byLine;
-  } catch (_) { SUBWAY.official = null; }
-}
 
 // 한 호선에서 역 순서대로 탄 운행시간(분). 표의 HM은 '앞 행 역에서 이 역까지' 시간이므로,
 // 이웃한 두 역 중 표에서 뒤에 나오는 역의 HM이 그 구간 시간이다.
@@ -455,120 +443,6 @@ function legendHTML() {
     <span>● 보라: 지하철역 · 회색: 주차장</span></div>`;
 }
 
-// ---------- 입체·경사 반영 보행 네트워크 (서울시 도보망 OA-21208 + 공원 보행로 + 차도 위 보행로 + 5m 등고선) ----------
-// 추후 도보 경로 탐색에서 상용 API 없이 호출할 수 있는 다층 그래프 로더·경로 탐색기.
-let _pedNetPromise = null;
-async function loadPedestrianNetwork() {
-  if (!_pedNetPromise) {
-    _pedNetPromise = loadJSON("pedestrian_network.geojson").then((fc) => {
-      const adj = new Map();
-      const groundNodes = new Map();   // nodeId -> [lng, lat] (지상 level=0 진입 가능 노드)
-      const anchors = new Map();       // 장소명 -> nodeId
-      const addEdge = (u, v, info) => {
-        if (!adj.has(u)) adj.set(u, []);
-        adj.get(u).push({ to: v, ...info });
-      };
-      (fc.features || []).forEach((f) => {
-        const p = f.properties || {};
-        if (p.featureRole !== "edge" || !p.walkable || !p.u || !p.v) return;
-        const cs = f.geometry.coordinates;
-        const w = Number(p.meters) || 0;
-        const slope = Number(p.slopePct) || 0;
-        const z0 = Number(p.elevFrom) || 0, z1 = Number(p.elevTo) || 0;
-        const common = {
-          w, slope, kind: p.kind,
-          bridge: !!p.bridge, vehicle: !!p.vehicle,
-          crosswalk: !!p.crosswalk, footbridge: !!p.footbridge,
-        };
-        addEdge(p.u, p.v, { ...common, dz: z1 - z0, coords: cs });
-        addEdge(p.v, p.u, { ...common, dz: z0 - z1, coords: cs.slice().reverse() });
-        if (p.fromLevel === 0 && !String(p.u).startsWith("ANCHOR_")) groundNodes.set(p.u, cs[0]);
-        if (p.toLevel === 0 && !String(p.v).startsWith("ANCHOR_")) groundNodes.set(p.v, cs[cs.length - 1]);
-        if (p.anchorName && String(p.u).startsWith("ANCHOR_")) anchors.set(p.anchorName, p.u);
-      });
-      return { adj, groundNodes, anchors, walkSpeedMPerMin: (fc.metadata && fc.metadata.walkSpeedMPerMin) || 75 };
-    }).catch((err) => { _pedNetPromise = null; throw err; });
-  }
-  return _pedNetPromise;
-}
-
-// from·to는 장소 이름("올림픽공원역", "KSPO DOME" 등) 또는 { lat, lng } 객체
-// opts.gentle = true 이면 가파른 언덕(경사 8% 이상)·계단 육교를 피하는 완만한 길을 우선 탐색
-function findPedestrianRoute(net, from, to, opts = {}) {
-  if (!net || !net.adj) return null;
-  const gentle = !!opts.gentle;
-  const resolveEndpoint = (ep, tag) => {
-    if (typeof ep === "string" && net.anchors.has(ep)) return { id: net.anchors.get(ep), extra: null };
-    if (!ep || ep.lat == null || ep.lng == null) return null;
-    let bestId = null, bestPt = null, bestD = Infinity;
-    net.groundNodes.forEach((pt, nid) => {
-      const d = distMeters(ep.lat, ep.lng, pt[1], pt[0]);
-      if (d < bestD) { bestD = d; bestId = nid; bestPt = pt; }
-    });
-    if (!bestId) return null;
-    return { id: bestId, extra: { pt: [ep.lng, ep.lat], snapPt: bestPt, d: bestD, tag } };
-  };
-  const s = resolveEndpoint(from, "start"), t = resolveEndpoint(to, "end");
-  if (!s || !t) return null;
-  const bestCost = new Map([[s.id, 0]]);
-  const prev = new Map();
-  const visited = new Set();
-  const pq = [{ id: s.id, cost: 0 }];
-  while (pq.length) {
-    let minIdx = 0;
-    for (let i = 1; i < pq.length; i++) if (pq[i].cost < pq[minIdx].cost) minIdx = i;
-    const cur = pq.splice(minIdx, 1)[0];
-    if (visited.has(cur.id)) continue;
-    visited.add(cur.id);
-    if (cur.id === t.id) break;
-    (net.adj.get(cur.id) || []).forEach((e) => {
-      if (visited.has(e.to)) return;
-      let mult = e.vehicle ? 1.12 : 1.0;   // 전용 보도가 비슷하면 차도보다 전용 보도를 우선
-      if (gentle) {
-        if (e.footbridge) mult += 1.5;
-        if (e.slope >= 8) mult += (e.slope - 6) * 0.18;
-        else if (e.slope >= 4) mult += (e.slope - 4) * 0.05;
-      }
-      const nc = cur.cost + e.w * mult;
-      if (nc < (bestCost.has(e.to) ? bestCost.get(e.to) : Infinity)) {
-        bestCost.set(e.to, nc);
-        prev.set(e.to, { from: cur.id, edge: e });
-        pq.push({ id: e.to, cost: nc });
-      }
-    });
-  }
-  if (!bestCost.has(t.id)) return null;
-  const steps = [];
-  for (let cur = t.id; prev.has(cur); cur = prev.get(cur).from) steps.push(prev.get(cur).edge);
-  steps.reverse();
-  const coords = [];
-  const pushCoord = (c) => {
-    if (!coords.length || coords[coords.length - 1][0] !== c[0] || coords[coords.length - 1][1] !== c[1]) coords.push(c);
-  };
-  if (s.extra && s.extra.d > 1) pushCoord(s.extra.pt);
-  steps.forEach((st) => st.coords.forEach(pushCoord));
-  if (t.extra && t.extra.d > 1) pushCoord(t.extra.pt);
-  const segMeters = steps.reduce((acc, st) => acc + st.w, 0);
-  const totalM = Math.round(segMeters + (s.extra ? s.extra.d : 0) + (t.extra ? t.extra.d : 0));
-  const climbM = Math.round(steps.reduce((acc, st) => acc + (st.dz > 0 ? st.dz : 0), 0) * 10) / 10;
-  const maxSlopePct = Math.round(steps.reduce((mx, st) => Math.max(mx, st.slope || 0), 0) * 10) / 10;
-  const crosswalkCount = steps.filter((st) => st.crosswalk).length;
-  const usedUpper = steps.some((st) => st.kind === "overpass_walkway" && st.bridge);
-  // 오르막 고도 상승분(10m 상승당 약 1분 추가, Naismith/Tobler 보행 보정) 반영
-  const minutes = Math.max(1, Math.round(totalM / net.walkSpeedMPerMin + climbM / 12));
-  return {
-    meters: totalM,
-    minutes,
-    usedOverpass: usedUpper,
-    usedUpperWalkway: usedUpper,
-    climbM,
-    maxSlopePct,
-    crosswalkCount,
-    coordinates: coords,
-  };
-}
-
-// 공연을 날짜별로 묶기
 function groupByDate(events) {
   const m = new Map();
   events.forEach((e) => { if (!m.has(e.date)) m.set(e.date, []); m.get(e.date).push(e); });

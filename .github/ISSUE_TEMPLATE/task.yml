@@ -9,8 +9,6 @@ body:
       label: 어느 화면인가요?
       options:
         - 관객 화면 (index.html, 휴대폰)
-        - 운영자·기관 화면 (operator.html, PC)
-        - 두 화면 모두
         - 데이터·분석 (scripts, web/data)
         - 기타 (문서, 설정)
     validations:

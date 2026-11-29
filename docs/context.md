@@ -10,11 +10,10 @@
 - (이전 주제: 운영자의 현장 대응 + 관객의 방문·귀가 선택)
 - 심사에서 가장 중요한 것: 공공데이터를 실제로 썼는지, 숫자를 믿을 수 있는지(출처·기간·방법 표시), 현장에서 쓸모가 있는지.
 
-## 2. 화면 (관객 화면 하나 — 운영자 화면은 `archive/operator/` 보관)
+## 2. 화면 (관객 화면 하나 — 운영자 화면은 2026-11-29 저장소에서 지움)
 | 화면 | 파일 | 누가 | 핵심 기능 |
 |---|---|---|---|
 | 관객 | `web/index.html` + `assets/audience.js`, `exit_gate.js`, `visitor.js` | 휴대폰(360px) | **3단계 '공연 끝나고 어느 문으로 나갈까요?'(주차 구역·방면·날씨 → 빠른 출구, `exit_gate.json`·`gate_directions.json`, 이용자 GPS 허용 시 가까운 구역 자동 선택)**, 공연 고르기 → 공연장별 도보 거리·지도 표시, 대중교통 시 가까운 역 안내(GPS 허용 시 내 위치 거리 병기), **'주로 공연장에 도착하는 시간' 선택 공연 기준 예상 막대그래프(`arrival_profile.json`)**, 3D·평면 지도 `내 위치` 표시 |
-| (보관) 운영자·기관 | `archive/operator/operator.html` (사이트에서 내림) | PC(1280px) | 3D 지도(`map3d.js`, MapLibre), 공연 2시간 전~2시간 후 시간 슬라이더, 도로 혼잡, 게이트별 출차 비율, 도로 자료 검증 패널, 주차장 만차 요약 |
 - 두 화면이 같이 쓰는 함수는 `assets/common.js` (장소 불러오기, 환승 시간 계산 `transferTotal`/`transferOut`, 지하철 혼잡 모델 `CROWD`, 주차 대수 보정 `parkActual`, 도로 지도 `drawRoadMap`).
 - `/api/*.js`는 Vercel 서버 함수(외부 API 중계, 키는 환경변수). 로컬(`run_web.bat`)에서는 `/api`가 안 되므로 실패해도 화면이 깨지면 안 된다.
 
@@ -24,8 +23,6 @@
 | `events.json` | 공연 일정(공연장, 시작 시각) + 관람시간(`runMin`·`runText`·`runFrom`·`runSeller`·`runUrl`·`runChecked`) | **매일 자동**(`.github/workflows/update_shows.yml`, 한국 05:23·13:23): `scripts/28`이 올림픽공원 공식 일정(홈페이지 일정안내 주소 `eventInfoListAjax.es`)과 예매처 페이지(NOL·YES24·멜론)를 읽음 → `scripts/02`(`event_days.csv`) → `scripts/27`. 시각·관람시간은 예매처 > 공원 공식 일정 > 손으로 적은 `show_official.csv` 순 |
 | `places.json` | 돔·주차장·역 위치 | 직접 정리 |
 | `walk_tmap.json`, `walk_routes.geojson` | 주차장·역 → 각 공연장 도보 시간·경로 | TMAP 보행자 경로 (`scripts/05`) |
-| `transfer_tmap.json` | 환승주차장 경로 | TMAP (`scripts/06`) |
-| `station_drive.json` | 환승주차장(천호·잠실·복정·신천유수지) → 공원 운전 시간, 공연 시간대 예측 | TMAP 예측 경로 (`scripts/08`) |
 | `links.json`, `link_shapes.geojson` | 도로 58구간과 모양 | 서울 실시간 도시데이터 + TMAP (`scripts/07`) |
 | `pedestrian_overpass.geojson`, `pedestrian_network.geojson` | 하부 차도(`1230085700`) 위로 지나가는 **만남의광장~KSPO DOME 입체 보행 인도·육교**(지도 표시용 경량 14KB) 및 **전 구간 차도 보행 가능(`level=0`) + 고가 육교(`level=1`) 다층 보행 네트워크**(추후 도보경로 탐색용, `loadPedestrianNetwork`·`findPedestrianRoute`) | OpenStreetMap(OpenFreeMap) 보행로·육교 + 서울시 도로 58구간 (`scripts/33_build_pedestrian_network.py`) |
 | `exit_profile.json` | 공연 후 출차 곡선(50%·90% 빠지는 시간), 게이트 비율 | 2024-07 + 2025 입출차(88% 받은 시점), 공연 70회 (`scripts/09`) |
@@ -114,8 +111,9 @@
 - ~11/30: 정식 기획서, 12/1 18시 제출(data@ksponco.or.kr)
 
 ## 7. 결정 기록 (최신이 위)
-- 2026-11-29 23:25: **출구 비교의 '순위 기준' 접힌 설명 삭제, 날씨 칸은 한 줄 예보 문구로 바꿈**(주인 결정). 날씨는 누르는 것 없이 `공연 시간대에 비 예보가 있어요.` / `비 예보가 없어요.` / `예보는 공연 하루 전부터 볼 수 있어요.` 중 하나만 보임(공연 시작 1시간 전~4시간 30분 뒤, 서울시 실시간 도시데이터 24시간 예보, 모든 공연장). '비 90% 출차 +24.8분'과 '차량 50% 약 24분 · 90% 약 1시간 11분' 숫자는 화면에서 뺌 — 재계산 결과 지연이 아니었음(`docs/weather_recheck.md`). `exit_gate.json`의 `weather`는 분석 기록으로 남김(화면은 안 읽음).
-- 2026-11-29 22:40: **출구 비교 카드에서 문별 분 숫자('약 32분', '○○교차로까지 약 36분')를 뺌**(주인 결정). 분 숫자는 공연마다 ±10분쯤 달라 정밀하지 않고 '내가 걸리는 시간'으로 잘못 읽힘. 순위와 '가장 빠른 출구보다 약 N분 더 소요'(소수점 없음)만 남기고, 차이가 3분(`gate_after_end.json` `closeMin`) 미만이면 '시간 차이 작음'. 2순위·3순위 숫자 순위는 유지(주인 결정, 순서가 통째로 맞는 비율은 23~56%). 지난 공연 165회에 맞춰 본 결과는 `rankCheck`(차이 3분 이상일 때 고른 문이 실제 1위 평균 74%). `minutes`는 계산용으로 남김. 자세한 것은 `docs/gate_congestion.md` 7번.
+- 2026-11-29 23:40: **지금 화면이 안 쓰는 파일을 저장소에서 지움**(주인 결정: "운영자, 기관 화면은 지금 전혀 필요없어"). 지운 것: `archive/operator/`(운영자 화면 보관본), 환승주차 시제품(`api/drive.js`·`api/drivetime.js`, `web/data/transfer_tmap.json`·`station_drive.json`, `scripts/06`·`08`, `run_station_drive.bat`·`run_transfer_tmap.bat`), `api/subway.js`, `web/assets/olympic-park-symbol.svg`, 맨 위 폴더의 `workflow_verify_roads.yml`(중복). `pedestrian_network.geojson`은 화면이 읽지 않아 `web/data/` → `data/processed/`로 옮김(`scripts/38`의 주차장→문 거리 계산 입력이라 지우지 않음, `scripts/33` 출력 경로도 바꿈). `common.js`에서 아무도 부르지 않던 `loadSubwayTimes`·`loadPedestrianNetwork`·`findPedestrianRoute` 삭제. 옛 분석 결과(`web/data/`의 `kspo_waves` 등)와 분석 스크립트는 기획서 근거라 남김.
+- 2026-11-29 23:03: **출구 비교의 '순위 기준' 접힌 설명 삭제, 날씨 칸은 한 줄 예보 문구로 바꿈**(주인 결정). 날씨는 누르는 것 없이 `공연 시간대에 비 예보가 있어요.` / `비 예보가 없어요.` / `예보는 공연 하루 전부터 볼 수 있어요.` 중 하나만 보임(공연 시작 1시간 전~4시간 30분 뒤, 서울시 실시간 도시데이터 24시간 예보, 모든 공연장). '비 90% 출차 +24.8분'과 '차량 50% 약 24분 · 90% 약 1시간 11분' 숫자는 화면에서 뺌 — 재계산 결과 지연이 아니었음(`docs/weather_recheck.md`). `exit_gate.json`의 `weather`는 분석 기록으로 남김(화면은 안 읽음).
+- 2026-11-29 22:23: **출구 비교 카드에서 문별 분 숫자('약 32분', '○○교차로까지 약 36분')를 뺌**(주인 결정). 분 숫자는 공연마다 ±10분쯤 달라 정밀하지 않고 '내가 걸리는 시간'으로 잘못 읽힘. 순위와 '가장 빠른 출구보다 약 N분 더 소요'(소수점 없음)만 남기고, 차이가 3분(`gate_after_end.json` `closeMin`) 미만이면 '시간 차이 작음'. 2순위·3순위 숫자 순위는 유지(주인 결정, 순서가 통째로 맞는 비율은 23~56%). 지난 공연 165회에 맞춰 본 결과는 `rankCheck`(차이 3분 이상일 때 고른 문이 실제 1위 평균 74%). `minutes`는 계산용으로 남김. 자세한 것은 `docs/gate_congestion.md` 7번.
 - 2026-11-29 21:45: **출구 시간표(`web/data/gate_after_end.json`)를 문 단위 혼잡 방식으로 교체**(주인 결정). 분 = 종료 후 그 문 차 절반 통과(11회 32분) + 문 사이 차이(165회, 동2 +1·남2 0) + 고른 주차 구역에서 가장 가까운 문보다 먼 거리 ÷ 10km/h(국토교통부 고시의 주차장 제한속도를 빌린 가정). `scripts/37`이 `data/processed/gate_congestion.json`(scripts/38, 원본 필요)에서 만든다 — 37은 원본 없이 다시 돌릴 수 있음. 값: P4·P5 구역 북2 32·동2 35·남2 37 / P2·P테·P그 구역 36·33·35 / P1A·P6·P7 구역 36·36·32(예전 23·31·28 / 28·24·29 / 17·12·18). 남2 구역 1순위가 동2 → 남2로 바뀜. 화면 구조·코드는 그대로이고 '예상 시간 기준' 문구만 JSON의 `basis`를 쓰게 함. **'대기 ○분'은 화면에 쓰지 않는다**(줄에 선 시각 기록이 없어 가정에 따라 2~3배 달라짐).
 - 2026-11-29 22:10: **출구 안내의 전제('들어온 문 = 주차 위치')가 틀렸음**(주인 현장 확인: 어느 문으로 들어오든 공연장 가까운 주차장부터 차고 내부 도로변 주차도 많음. 자료상 다른 문으로 나간 차 40~55%). 대신 **문 단위 혼잡을 그 문으로 나간 모든 차로 계산**(`scripts/38_gate_congestion.py`, `docs/gate_congestion.md`, 171회): 문별 처리량은 공연 규모와 무관하게 북2 436·동2 431·남2 501대/시(중앙)로 일정하고 혼잡 시간만 차 수에 비례 → 문이 병목. 차 절반 통과 시각은 세 문이 같고(차이 0~1분), 혼잡은 남2 → 북2 → 동2 순으로 끝남(동2가 남2보다 늦게 끝난 공연 165/165회, 중앙 14분). 내부 도로 속도는 측정 불가 → 쓰더라도 국토교통부 고시의 주차장 10km/h를 '빌린 가정'으로. **아직 화면 데이터(`gate_after_end.json`, `exit_gate.json`)는 안 바꿈 — 주인 결정 대기.** 같은 날 `gate_after_end.json` 검토: 남2 구역에서 동2문이 1순위로 나오는 것은 출구별로 따로 중앙값을 낸 탓(같은 공연 안 차이는 −0.8분, 전체 170회는 남2가 5.5분 빠름).
 

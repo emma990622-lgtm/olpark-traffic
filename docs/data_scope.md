@@ -58,7 +58,7 @@
 | D3 | **공식 예매처 공연 상세 정보 및 언론 현장 기사 기반 실제 공연 종료 시각 조사 데이터** | **예매처**: NOL 티켓(인터파크)·YES24 티켓·멜론티켓 상세 페이지 / **종료 시각 조사**: 동아일보·조선일보·파이낸셜뉴스·스타뉴스 등 언론 현장·성료 기사 및 후기 원문 URL 65건 | 앞으로 열리는 공연 25건(`show_seller.csv`·`show_official.csv`) + 과거 KSPO DOME 공연 65건 전수 대조(`show_runtime_known.csv`, 실제 종료 시각 확정 **43회·20개 투어**) | 공연 회차 1건 = 1행 · 예매처 시작시각·예정 관람시간·원문 URL·확인일 / 과거 공연 실제 러닝타임(분)·종료 시각·근거 문구·기사 URL·신뢰 등급 | ✅ 예매처 매일 2회 자동 갱신(`scripts/28, 27`) · 과거 공연 검증표 수록(`scripts/30`) | 관객 화면 1단계 회차 시각·예정 종료 안내(`events.json`) 및 3단계 **'공연 종료 후 관객 차 50%(약 24분)·90%(약 1시간 11분) 출차 소요 시간'** 산출(`exit_after_end_shows.csv`, `exit_gate.json`) |
 | D4 | **OpenStreetMap · OpenFreeMap 올림픽공원 내부 보행로·차도 위 보행로 공간데이터** | [OpenStreetMap 기여자](https://www.openstreetmap.org/copyright) (ODbL) · [OpenFreeMap](https://openfreemap.org) 벡터 타일 + 주인 현장 확인 | 올림픽공원 전역 세밀 보행로·입체 보행로(`bridge`, `layer=1`)·공원 내부 차도 377개 선형 | GeoJSON 선형·다각형 · 보행 전용 여부, 상부 보행로(`level=1`) | ✅ 확보 (`data/processed/osm_park_paths_raw.json` → `scripts/33`) | 3D 바탕지도 및 **아래로 차도(`1230085700`)가 지나가는 만남의광장~KSPO DOME 평평한 '차도 위 보행로'(`level=1`)** 표시·통합 다층 보행 네트워크(`pedestrian_overpass.geojson`, `pedestrian_network.geojson`) |
 
-> **참고(보관된 선택 기능)**: `api/drive.js`(네이버 클라우드 플랫폼 Directions 5 API)와 `api/drivetime.js`(TMAP 실시간 자동차 경로 API)는 초기 환승주차 비교 시제품용 서버 함수로 저장소에 남아 있으나, 공공기관 무상 운영 원칙에 따라 현재 관객 화면(`web/index.html`)에서는 호출하지 않으며 출구·방면 안내는 100% 공공데이터 정적 분석(`exit_gate.json` + `gate_directions.json`)으로 동작합니다.
+> **참고**: 초기 환승주차 비교 시제품용 서버 함수(`api/drive.js` 네이버 Directions, `api/drivetime.js` TMAP)와 운영자 화면 보관본은 2026-11-29 저장소에서 지웠습니다. 출구·방면 안내는 공공데이터 정적 분석(`gate_after_end.json` + `gate_directions.json`)으로 동작합니다.
 
 ---
 
@@ -87,7 +87,6 @@
 | `congestion_summary.json` | 공원 내 구역별 만차 발생 비율 및 공연 시작 전 만차 시각 | `scripts/12, 13` | A5, A7 |
 | `data_quality.json` | 원천 데이터 전수 검수 결과(11개 항목), 2025년 월별 수신율, 제외 공연 목록 | `scripts/17, 19` | A1, A2, A5, A6, A7, A8, B1 |
 | `road_check.json`, `road_source_check.json` | 서울시 도시데이터 도로 속도 ↔ TMAP·TOPIS 교차검증 결과 | `scripts/10` | B1, B6, D2 |
-| `transfer_tmap.json`, `station_drive.json` | (보관) 환승주차장→역 도보 및 공원까지 운전 시간 비교 | `scripts/06, 08` | D2, B5 |
 | `exits_2024_07.json` | 2024년 7월 한 달 15분 단위 입차·출차 시계열(예비·비교 기준) | `scripts/04` | A3, A7 |
 
 ---

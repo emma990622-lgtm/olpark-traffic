@@ -6,7 +6,7 @@ Codex·Antigravity는 이 파일을 자동으로 읽고, Claude Code는 `CLAUDE.
 
 ## 프로젝트
 - KSPO DOME·올림픽공원 공연 전후 주차·교통 혼잡 안내 웹앱. 한국체육산업개발 2026 공공데이터 활용 경진대회 출품용(제출 12/1 18시).
-- 화면: 관객용 `web/index.html`(휴대폰 360px 우선) + 결과 데이터 설명서 `web/data-guide.html` (이전 운영자·기관용 화면은 `archive/operator/`에 보관).
+- 화면: 관객용 `web/index.html`(휴대폰 360px 우선) + 결과 데이터 설명서 `web/data-guide.html`. 관객 화면 하나뿐이다(운영자·기관용 화면과 환승주차 시제품은 2026-11-29에 저장소에서 지움 — 필요하면 git 기록에서 꺼낸다).
 - **`main`에 올라가면 1~2분 뒤 https://olpark-traffic.vercel.app 에 바로 반영된다.** 별도 승인(Merge) 단계는 없다.
 - 구조
   - `web/` 화면: `*.html`, `assets/*.js`(기능), `assets/style.css`(디자인), `data/*.json`(가공 데이터)
@@ -52,15 +52,15 @@ Codex·Antigravity는 이 파일을 자동으로 읽고, Claude Code는 `CLAUDE.
 
 ## 꼭 지킬 것
 - **인증키는 코드·화면·문서·노트·커밋 메시지에 적지 않는다.** 키 값을 찾거나 출력하지 않는다. 키는 아래에만 있다.
-  - Vercel 환경변수(`api/*.js`가 씀): `SEOUL_API_KEY`, `VWORLD_KEY`·`VWORLD_DOMAIN`, `NAVER_KEY_ID`·`NAVER_KEY`(선택), `TMAP_APP_KEY`(선택, `/api/drivetime`)
+  - Vercel 환경변수(`api/*.js`가 씀): `SEOUL_API_KEY`, `VWORLD_KEY`·`VWORLD_DOMAIN`, (예전 `/api/drive`·`/api/drivetime`용 `NAVER_KEY_ID`·`NAVER_KEY`·`TMAP_APP_KEY`는 그 함수를 지워 더는 필요 없음)
   - GitHub Secrets: 이 저장소 `TMAP_APP_KEY`(도로 검증 자동 실행), 수집기 저장소 olpark-collector `SEOUL_API_KEY`
   - 저장소 주인 컴퓨터의 환경변수(`set_keys.bat`): `TMAP_APP_KEY`, `KCISA_KEY`, `DATAGO_KEY`
   - 예외: 한국체육산업개발 실시간 주차 API의 `apiKey=PARKING21803504`는 기관 공개값이라 코드에 있어도 된다.
-- 키가 필요한 스크립트(`scripts/03`, `05`~`08`, `10`, `12`)는 키가 없는 곳(클라우드 등)에서 실행하지 않는다. 필요하면 인수인계 노트 "넘길 일"에 "주인 컴퓨터에서 run_○○.bat 실행"으로 적는다.
+- 키가 필요한 스크립트(`scripts/03`, `05`, `07`, `10`, `12`, `26`, `34`)는 키가 없는 곳(클라우드 등)에서 실행하지 않는다. 필요하면 인수인계 노트 "넘길 일"에 "주인 컴퓨터에서 run_○○.bat 실행"으로 적는다.
 - `set_keys.bat`, `delete_keys.bat`, `data/raw/` 원본은 고치지 않는다(다운로드 스크립트가 쓰는 결과 파일은 예외).
 - 화면에 숫자·예측을 보일 때는 **출처와 기준(기간·방법)**을 같이 보인다. 데이터가 없으면 지어내지 말고 "아직 없음". (심사에서 데이터 신뢰가 가장 중요하다.)
 - 화면 문구는 쉬운 한국어. 관객 화면은 "~해요"체. 전문용어는 풀어 쓴다.
-- 관객 화면은 360px 휴대폰부터, 운영자 화면은 1280px PC부터 맞춘다.
+- 관객 화면은 360px 휴대폰부터 맞춘다(PC 폭에서도 깨지지 않게).
 - 접근성: 색만으로 상태를 구분하지 않는다(글자·기호 함께), 글자 대비 4.5:1 이상, 누르는 곳 44px 이상.
 - `/api` 호출이 실패하거나 데이터가 비어도 화면이 깨지지 않게 한다.
 - 답변·노트·커밋 메시지는 한국어로 쓴다.
@@ -69,7 +69,7 @@ Codex·Antigravity는 이 파일을 자동으로 읽고, Claude Code는 `CLAUDE.
 (누군가 PR에 `@codex review`를 달거나 Codex 자동 리뷰가 켜져 있을 때 쓰는 기준. 한국어로 리뷰한다.)
 - 인수인계 노트(`docs/handoff/` 새 파일)가 빠졌거나 칸이 비었으면 지적한다.
 - JS가 붙이는 class와 `style.css`의 class, JS가 찾는 `id`와 HTML의 `id`가 맞는지 본다.
-- `/api` 실패·빈 데이터, 360px·1280px에서 깨지는 경우를 지적한다.
+- `/api` 실패·빈 데이터, 360px(휴대폰)과 넓은 PC 폭에서 깨지는 경우를 지적한다.
 - 출처·기준 없는 숫자, 지어낸 숫자, `docs/context.md`의 데이터 함정을 무시한 표시는 P1.
 - 인증키·비밀값이 들어가면 P0 (`PARKING21803504`는 예외).
 - 색만으로 상태 구분, 대비 4.5:1 미만, 누르는 곳 44px 미만을 지적한다.
