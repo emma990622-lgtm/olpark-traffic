@@ -190,7 +190,7 @@
 
   // 날씨: 공연 시간대(시작 1시간 전 ~ 4시간 30분 뒤)에 비·눈 예보가 있는지만 한 줄로 알린다(/api/weather, 24시간 앞까지).
   // 예전의 '비·추위 때 출차가 몇 분 늦는지' 숫자는 뺌 — 다시 계산해 보니 지연이 아니었음(docs/weather_recheck.md, 2026-11-29 주인 결정).
-  let wxAll = null, wxSeq = 0;
+  let wxAll = null, wxNow = null, wxSeq = 0;
   function show() {                                       // 고른 공연의 날짜·시작 시각
     const d = $("date") && $("date").value;
     const o = $("event") && $("event").selectedOptions[0];
@@ -202,24 +202,30 @@
       try {
         const r = await fetch("/api/weather");
         if (!r.ok) throw new Error(r.status);
-        wxAll = (await r.json()).hours || [];
+        const body = await r.json();
+        wxAll = body.hours || [];
+        wxNow = body.now || null;                           // 지금 날씨(지난·진행 중 공연에 씀)
       } catch (_) { return null; }                        // 예보를 못 받으면 문구를 숨긴다
     }
     // 한국 시각 기준으로 시간대를 만든다. 이미 지난 시간(지금 시각이 속한 시간 포함)은 예보에 없으므로 세지 않는다.
     const base = Date.parse(s.date + "T00:00:00+09:00"), now = Date.now();
     const t0 = toMin(s.start) - 60, t1 = toMin(s.start) + 270;
-    let need = 0;
+    let need = 0, passed = 0;
     const hs = [];
     for (let m = t0; m <= t1; m += 60) {
       const at = base + Math.floor(m / 60) * 3600000;                 // 그 시간의 정각
-      if (at <= now) continue;
+      if (at <= now) { passed++; continue; }
       need++;
       const k = new Date(at + 9 * 3600000);                           // 한국 시각의 날짜·시
       const ds = `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, "0")}-${String(k.getUTCDate()).padStart(2, "0")}`;
       const h = wxAll.find((x) => x.date === ds && x.hour === k.getUTCHours());
       if (h) hs.push(h);
     }
-    if (!need) return { over: true };                                  // 공연 시간대가 다 지남
+    // 지금 날씨: 공연 시간대가 다 지났거나(over) 진행 중일 때 쓴다. 종류를 모르면 null.
+    const nowType = wxNow && wxNow.type ? wxNow.type : null;
+    const nowKind = !nowType ? null : nowType === "없음" ? "" : /눈/.test(nowType) ? (/비/.test(nowType) ? "비나 눈이" : "눈이") : "비가";
+    if (!need) return { over: true, nowKind };                         // 공연 시간대가 다 지남
+    if (passed && nowKind) return { nowWet: true, nowKind };           // 공연 시간대 안이고 지금 비·눈이 옴
     const wet = hs.filter((h) => (h.type && h.type !== "없음") || (h.precip || 0) >= 0.5);
     const snow = wet.some((h) => /눈/.test(h.type || "")), rain = wet.some((h) => !/눈/.test(h.type || "") || /비/.test(h.type || ""));
     return { wet: wet.length > 0, kind: snow && rain ? "비나 눈" : snow ? "눈" : "비", complete: hs.length === need };
@@ -230,7 +236,8 @@
     const f = s ? await forecast(s) : null;
     if (mine !== wxSeq) return;
     let txt = "";
-    if (f && f.over) txt = "";                              // 지난 공연은 날씨 문구를 보이지 않는다
+    if (f && f.over) txt = f.nowKind == null ? "" : f.nowKind ? `지금 ${f.nowKind} 오고 있어요.` : "지금은 비가 오지 않아요.";   // 지난 공연은 지금 날씨로
+    else if (f && f.nowWet) txt = `지금 ${f.nowKind} 오고 있어요.`;
     else if (f && f.wet) txt = `공연 시간대에 ${f.kind} 예보가 있어요.`;
     else if (f && f.complete) txt = "공연 시간대에 비 예보가 없어요.";
     else if (f) txt = "공연 시간대 날씨 예보는 공연 하루 전부터 볼 수 있어요.";
