@@ -1,0 +1,551 @@
+{
+  "built": "2026-11-29",
+  "shows": 171,
+  "wetShows": 8,
+  "coldShows": 24,
+  "perms": 5000,
+  "audience": {
+    "wet": {
+      "p50": {
+        "min": 6.6,
+        "lo": -9.9,
+        "hi": 23.2,
+        "permP": 0.247
+      },
+      "p90": {
+        "min": 24.8,
+        "lo": 5.7,
+        "hi": 44.0,
+        "permP": 0.002
+      }
+    },
+    "cold": {
+      "p50": {
+        "min": 2.8,
+        "lo": -14.0,
+        "hi": 19.6,
+        "permP": 0.708
+      },
+      "p90": {
+        "min": -0.6,
+        "lo": -20.1,
+        "hi": 18.9,
+        "permP": 0.951
+      }
+    }
+  },
+  "audienceNoCarControl": {
+    "p50": {
+      "min": 9.1,
+      "lo": -6.9,
+      "hi": 25.0,
+      "permP": 0.126
+    },
+    "p90": {
+      "min": 20.7,
+      "lo": 2.1,
+      "hi": 39.3,
+      "permP": 0.005
+    }
+  },
+  "audienceCars": {
+    "min": -177.0,
+    "lo": -300.5,
+    "hi": -53.4,
+    "permP": 0.02
+  },
+  "leaveOneOut": [
+    {
+      "date": "2024-05-05",
+      "title": "TOMORROW X TOGETHER WORLD TOUR 〈ACT : PROMISE〉 IN SEOUL",
+      "min": 21.2,
+      "lo": 0.9,
+      "hi": 41.5
+    },
+    {
+      "date": "2024-05-11",
+      "title": "HIGHLIGHT LIVE 2024 ［LIGHTS GO ON, AGAIN］",
+      "min": 26.0,
+      "lo": 5.5,
+      "hi": 46.5
+    },
+    {
+      "date": "2025-03-02",
+      "title": "j-hope Tour ‘HOPE ON THE STAGE’ in SEOUL",
+      "min": 26.4,
+      "lo": 5.7,
+      "hi": 47.0
+    },
+    {
+      "date": "2025-04-12",
+      "title": "2025 2NE1 CONCERT ［WELCOME BACK］ ENCORE IN SEOUL",
+      "min": 27.2,
+      "lo": 6.8,
+      "hi": 47.5
+    },
+    {
+      "date": "2025-05-09",
+      "title": "DAY6 3RD WORLD TOUR〈FOREVER YOUNG〉FINALE in SEOUL",
+      "min": 27.9,
+      "lo": 6.6,
+      "hi": 49.2
+    },
+    {
+      "date": "2025-08-29",
+      "title": "2025 aespa LIVE TOUR - SYNK : aeXIS LINE -",
+      "min": 25.1,
+      "lo": 4.5,
+      "hi": 45.7
+    },
+    {
+      "date": "2025-10-10",
+      "title": "2025-26 TREASURE TOUR［PULSE ON］IN SEOUL",
+      "min": 22.9,
+      "lo": 2.4,
+      "hi": 43.3
+    },
+    {
+      "date": "2025-12-13",
+      "title": "2025 이문세 ‘The Best’",
+      "min": 23.3,
+      "lo": 3.5,
+      "hi": 43.2
+    }
+  ],
+  "pairs": [
+    {
+      "date": "2024-05-05",
+      "title": "TOMORROW X TOGETHER WORLD TOUR 〈ACT : PROMISE〉 IN SEOUL",
+      "dryShows": 2,
+      "start": "17:00",
+      "last": true,
+      "audCars": 144,
+      "audCarsDiff": -348,
+      "p50Diff": 36.1,
+      "p90Diff": 68.1,
+      "allCarsDiff": -534,
+      "allT90Diff": 15.4,
+      "busyEndDiff": 9.0,
+      "rateDiff": -75
+    },
+    {
+      "date": "2024-05-11",
+      "title": "HIGHLIGHT LIVE 2024 ［LIGHTS GO ON, AGAIN］",
+      "dryShows": 2,
+      "start": "18:00",
+      "last": false,
+      "audCars": 571,
+      "audCarsDiff": -224,
+      "p50Diff": 8.0,
+      "p90Diff": 4.9,
+      "allCarsDiff": -710,
+      "allT90Diff": -26.8,
+      "busyEndDiff": -35.5,
+      "rateDiff": 114
+    },
+    {
+      "date": "2025-03-02",
+      "title": "j-hope Tour ‘HOPE ON THE STAGE’ in SEOUL",
+      "dryShows": 2,
+      "start": "17:00",
+      "last": true,
+      "audCars": 379,
+      "audCarsDiff": -80,
+      "p50Diff": 7.5,
+      "p90Diff": 39.7,
+      "allCarsDiff": -186,
+      "allT90Diff": 10.7,
+      "busyEndDiff": 4.0,
+      "rateDiff": -5
+    },
+    {
+      "date": "2025-04-12",
+      "title": "2025 2NE1 CONCERT ［WELCOME BACK］ ENCORE IN SEOUL",
+      "dryShows": 1,
+      "start": "18:00",
+      "last": false,
+      "audCars": 837,
+      "audCarsDiff": -13,
+      "p50Diff": -3.0,
+      "p90Diff": -17.1,
+      "allCarsDiff": 129,
+      "allT90Diff": -0.0,
+      "busyEndDiff": 3.0,
+      "rateDiff": -36
+    },
+    {
+      "date": "2025-05-09",
+      "title": "DAY6 3RD WORLD TOUR〈FOREVER YOUNG〉FINALE in SEOUL",
+      "dryShows": 5,
+      "start": "19:00",
+      "last": false,
+      "audCars": 682,
+      "audCarsDiff": 29,
+      "p50Diff": 5.6,
+      "p90Diff": -3.8,
+      "allCarsDiff": 263,
+      "allT90Diff": -2.7,
+      "busyEndDiff": -2.6,
+      "rateDiff": -41
+    },
+    {
+      "date": "2025-08-29",
+      "title": "2025 aespa LIVE TOUR - SYNK : aeXIS LINE -",
+      "dryShows": 2,
+      "start": "20:00",
+      "last": false,
+      "audCars": 408,
+      "audCarsDiff": -220,
+      "p50Diff": -22.0,
+      "p90Diff": -25.0,
+      "allCarsDiff": -532,
+      "allT90Diff": -22.3,
+      "busyEndDiff": -26.5,
+      "rateDiff": -18
+    },
+    {
+      "date": "2025-10-10",
+      "title": "2025-26 TREASURE TOUR［PULSE ON］IN SEOUL",
+      "dryShows": 2,
+      "start": "19:00",
+      "last": false,
+      "audCars": 333,
+      "audCarsDiff": -264,
+      "p50Diff": -8.5,
+      "p90Diff": 12.6,
+      "allCarsDiff": -219,
+      "allT90Diff": 6.3,
+      "busyEndDiff": 11.0,
+      "rateDiff": -47
+    },
+    {
+      "date": "2025-12-13",
+      "title": "2025 이문세 ‘The Best’",
+      "dryShows": 1,
+      "start": "18:00",
+      "last": false,
+      "audCars": 1363,
+      "audCarsDiff": -676,
+      "p50Diff": 12.0,
+      "p90Diff": 3.0,
+      "allCarsDiff": -1053,
+      "allT90Diff": 3.8,
+      "busyEndDiff": 4.0,
+      "rateDiff": -24
+    }
+  ],
+  "pairSummary": {
+    "p90": {
+      "mean": 10.3,
+      "median": 4.0,
+      "later": 5,
+      "of": 8
+    },
+    "allT90": {
+      "mean": -2.0,
+      "median": 1.9,
+      "later": 4,
+      "of": 8
+    }
+  },
+  "allCars": {
+    "wet": {
+      "cars": {
+        "min": -318.7,
+        "lo": -602.6,
+        "hi": -34.8,
+        "permP": 0.14
+      },
+      "t50": {
+        "min": 5.9,
+        "lo": -8.6,
+        "hi": 20.5,
+        "permP": 0.29
+      },
+      "t90": {
+        "min": 1.2,
+        "lo": -14.6,
+        "hi": 17.1,
+        "permP": 0.87
+      },
+      "t2": {
+        "min": -0.7,
+        "lo": -18.0,
+        "hi": 16.5,
+        "permP": 0.941
+      },
+      "rate": {
+        "min": -15.5,
+        "lo": -46.0,
+        "hi": 15.0,
+        "permP": 0.357
+      }
+    },
+    "cold": {
+      "cars": {
+        "min": 143.2,
+        "lo": -156.6,
+        "hi": 442.9,
+        "permP": 0.257
+      },
+      "t50": {
+        "min": -4.0,
+        "lo": -19.3,
+        "hi": 11.4,
+        "permP": 0.487
+      },
+      "t90": {
+        "min": -0.2,
+        "lo": -17.0,
+        "hi": 16.5,
+        "permP": 0.974
+      },
+      "t2": {
+        "min": 0.9,
+        "lo": -17.3,
+        "hi": 19.1,
+        "permP": 0.9
+      },
+      "rate": {
+        "min": -21.8,
+        "lo": -54.0,
+        "hi": 10.3,
+        "permP": 0.065
+      }
+    }
+  },
+  "allCarsGivenCars": {
+    "t50": {
+      "min": 6.6,
+      "lo": -8.4,
+      "hi": 21.5,
+      "permP": 0.26
+    },
+    "t90": {
+      "min": 7.5,
+      "lo": -7.7,
+      "hi": 22.8,
+      "permP": 0.265
+    },
+    "t2": {
+      "min": 7.6,
+      "lo": -8.4,
+      "hi": 23.6,
+      "permP": 0.325
+    },
+    "rate": {
+      "min": -11.6,
+      "lo": -42.8,
+      "hi": 19.5,
+      "permP": 0.524
+    }
+  },
+  "split": {
+    "inBusy": {
+      "min": -181.8,
+      "lo": -312.2,
+      "hi": -51.5,
+      "permP": 0.04
+    },
+    "afterBusy": {
+      "min": 4.7,
+      "lo": -52.1,
+      "hi": 61.5,
+      "permP": 0.728
+    },
+    "p90InBusy": {
+      "min": 4.4,
+      "lo": -11.5,
+      "hi": 20.2,
+      "permP": 0.525
+    },
+    "dryMean": {
+      "inBusy": 546,
+      "afterBusy": 53
+    },
+    "wetShows": [
+      {
+        "date": "2024-05-05",
+        "audCars": 144,
+        "inBusy": 99,
+        "afterBusy": 17,
+        "p90": 286.3,
+        "p90InBusy": 240.5
+      },
+      {
+        "date": "2024-05-11",
+        "audCars": 571,
+        "inBusy": 353,
+        "afterBusy": 59,
+        "p90": 269.2,
+        "p90InBusy": 248.5
+      },
+      {
+        "date": "2025-03-02",
+        "audCars": 379,
+        "inBusy": 301,
+        "afterBusy": 54,
+        "p90": 248.2,
+        "p90InBusy": 199.0
+      },
+      {
+        "date": "2025-04-12",
+        "audCars": 837,
+        "inBusy": 776,
+        "afterBusy": 18,
+        "p90": 203.0,
+        "p90InBusy": 201.5
+      },
+      {
+        "date": "2025-05-09",
+        "audCars": 682,
+        "inBusy": 527,
+        "afterBusy": 4,
+        "p90": 271.0,
+        "p90InBusy": 273.0
+      },
+      {
+        "date": "2025-08-29",
+        "audCars": 408,
+        "inBusy": 282,
+        "afterBusy": 4,
+        "p90": 196.0,
+        "p90InBusy": 198.9
+      },
+      {
+        "date": "2025-10-10",
+        "audCars": 333,
+        "inBusy": 191,
+        "afterBusy": 20,
+        "p90": 227.6,
+        "p90InBusy": 224.0
+      },
+      {
+        "date": "2025-12-13",
+        "audCars": 1363,
+        "inBusy": 1330,
+        "afterBusy": 9,
+        "p90": 230.0,
+        "p90InBusy": 230.0
+      }
+    ]
+  },
+  "sources": {
+    "showsWithBoth": 148,
+    "asosWet": 6,
+    "openMeteoWet": 11,
+    "bothWet": 4
+  },
+  "rules": [
+    {
+      "rule": "출차 시간대 0.1mm 이상",
+      "shows": 18,
+      "audP90": {
+        "min": 5.4,
+        "lo": -7.9,
+        "hi": 18.7,
+        "permP": 0.366
+      },
+      "allT90": {
+        "min": -0.1,
+        "lo": -11.0,
+        "hi": 10.9,
+        "permP": 0.994
+      },
+      "busyEnd": {
+        "min": -2.0,
+        "lo": -13.9,
+        "hi": 9.9,
+        "permP": 0.751
+      }
+    },
+    {
+      "rule": "출차 시간대 1mm 이상(기존)",
+      "shows": 8,
+      "audP90": {
+        "min": 24.8,
+        "lo": 5.7,
+        "hi": 44.0,
+        "permP": 0.0
+      },
+      "allT90": {
+        "min": 1.2,
+        "lo": -14.6,
+        "hi": 17.1,
+        "permP": 0.868
+      },
+      "busyEnd": {
+        "min": -0.7,
+        "lo": -18.0,
+        "hi": 16.5,
+        "permP": 0.933
+      }
+    },
+    {
+      "rule": "출차 시간대 3mm 이상",
+      "shows": 6,
+      "audP90": {
+        "min": 25.2,
+        "lo": 3.1,
+        "hi": 47.3,
+        "permP": 0.006
+      },
+      "allT90": {
+        "min": -1.3,
+        "lo": -19.6,
+        "hi": 17.1,
+        "permP": 0.9
+      },
+      "busyEnd": {
+        "min": -4.2,
+        "lo": -24.2,
+        "hi": 15.7,
+        "permP": 0.785
+      }
+    },
+    {
+      "rule": "시작 전 3시간 1mm 이상",
+      "shows": 17,
+      "audP90": {
+        "min": 18.1,
+        "lo": 3.3,
+        "hi": 32.9,
+        "permP": 0.016
+      },
+      "allT90": {
+        "min": 2.4,
+        "lo": -10.0,
+        "hi": 14.9,
+        "permP": 0.719
+      },
+      "busyEnd": {
+        "min": 1.2,
+        "lo": -12.4,
+        "hi": 14.7,
+        "permP": 0.854
+      }
+    },
+    {
+      "rule": "시작 3시간 전~출차 시간대 1mm 이상",
+      "shows": 23,
+      "audP90": {
+        "min": 12.6,
+        "lo": -1.1,
+        "hi": 26.4,
+        "permP": 0.06
+      },
+      "allT90": {
+        "min": -2.8,
+        "lo": -14.2,
+        "hi": 8.6,
+        "permP": 0.595
+      },
+      "busyEnd": {
+        "min": -4.5,
+        "lo": -16.8,
+        "hi": 7.9,
+        "permP": 0.45
+      }
+    }
+  ]
+}
