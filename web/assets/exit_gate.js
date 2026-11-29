@@ -205,16 +205,21 @@
         wxAll = (await r.json()).hours || [];
       } catch (_) { return null; }                        // 예보를 못 받으면 문구를 숨긴다
     }
+    // 한국 시각 기준으로 시간대를 만든다. 이미 지난 시간(지금 시각이 속한 시간 포함)은 예보에 없으므로 세지 않는다.
+    const base = Date.parse(s.date + "T00:00:00+09:00"), now = Date.now();
     const t0 = toMin(s.start) - 60, t1 = toMin(s.start) + 270;
     let need = 0;
     const hs = [];
     for (let m = t0; m <= t1; m += 60) {
+      const at = base + Math.floor(m / 60) * 3600000;                 // 그 시간의 정각
+      if (at <= now) continue;
       need++;
-      const day = new Date(s.date + "T00:00:00"); day.setMinutes(m);
-      const ds = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-      const h = wxAll.find((x) => x.date === ds && x.hour === day.getHours());
+      const k = new Date(at + 9 * 3600000);                           // 한국 시각의 날짜·시
+      const ds = `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, "0")}-${String(k.getUTCDate()).padStart(2, "0")}`;
+      const h = wxAll.find((x) => x.date === ds && x.hour === k.getUTCHours());
       if (h) hs.push(h);
     }
+    if (!need) return { over: true };                                  // 공연 시간대가 다 지남
     const wet = hs.filter((h) => (h.type && h.type !== "없음") || (h.precip || 0) >= 0.5);
     const snow = wet.some((h) => /눈/.test(h.type || "")), rain = wet.some((h) => !/눈/.test(h.type || "") || /비/.test(h.type || ""));
     return { wet: wet.length > 0, kind: snow && rain ? "비나 눈" : snow ? "눈" : "비", complete: hs.length === need };
@@ -225,7 +230,8 @@
     const f = s ? await forecast(s) : null;
     if (mine !== wxSeq) return;
     let txt = "";
-    if (f && f.wet) txt = `공연 시간대에 ${f.kind} 예보가 있어요.`;
+    if (f && f.over) txt = "";                              // 지난 공연은 날씨 문구를 보이지 않는다
+    else if (f && f.wet) txt = `공연 시간대에 ${f.kind} 예보가 있어요.`;
     else if (f && f.complete) txt = "공연 시간대에 비 예보가 없어요.";
     else if (f) txt = "공연 시간대 날씨 예보는 공연 하루 전부터 볼 수 있어요.";
     box.textContent = txt;
