@@ -1,0 +1,4 @@
+- 누가: Antigravity + 주인
+- 시작 시각: 2026-11-30 14:32 (KST)
+- 할 일: 3D 지도 아래 접혀 있는 평면 지도(#map, drawRoadMap)를 GPS 주차 위치 확인 PNG 카드 형식(공원 녹지·내부 차도 77구간·실측 경기장 12동·출구 배지·실시간 도로 소통 오버레이)으로 개편
+- 만질 파일: web/assets/common.js, web/index.html, docs/design.md, docs/context.md
