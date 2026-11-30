@@ -418,11 +418,6 @@ const FLAT_MIN_SCALE = 0.6;
 const FLAT_MAX_SCALE = 3.8;
 const IDX_SYM = { "원활": "●", "서행": "▲", "정체": "■" };
 
-function _normDeg(deg) {
-  const r = ((Math.round(deg) % 360) + 360) % 360;
-  return r === 360 ? 0 : r;
-}
-
 function _clampFlatState(svg) {
   const st = svg._flatState;
   const meta = svg._flatMeta;
@@ -454,19 +449,12 @@ function _applyFlatTransform(svg) {
     g.setAttribute("transform", `translate(${ax},${ay}) rotate(${negA}) scale(${invStr}) translate(${-Number(ax)},${-Number(ay)})`);
   });
 
-  // 툴바 UI(배율·각도·나침반·활성 상태) 동기화
+  // 우측 상단 컨트롤(나침반 각도·확대/축소 한계) 동기화
   const ui = svg._flatUI;
   if (ui) {
-    const pct = Math.round(st.scale * 100);
-    const deg = _normDeg(st.angle);
-    const changed = Math.abs(st.scale - 1) > 0.02 || Math.abs(st.tx) > 4 || Math.abs(st.ty) > 4 || deg !== 0;
     if (ui.compass) ui.compass.style.transform = `rotate(${st.angle.toFixed(1)}deg)`;
-    if (ui.resetBtn) ui.resetBtn.classList.toggle("is-active", changed);
     if (ui.inBtn) ui.inBtn.disabled = st.scale >= FLAT_MAX_SCALE - 0.01;
     if (ui.outBtn) ui.outBtn.disabled = st.scale <= FLAT_MIN_SCALE + 0.01;
-    if (ui.status) {
-      ui.status.textContent = changed ? (deg ? `${pct}% · ${deg}°` : `${pct}%`) : "드래그 이동 · 확대·회전";
-    }
   }
 }
 
@@ -512,26 +500,23 @@ function _setupFlatControls(svg) {
 
   const wrap = svg.parentElement;
   if (wrap) {
-    let bar = wrap.previousElementSibling;
-    if (!bar || !bar.classList.contains("flat-toolbar")) {
-      bar = document.createElement("div");
-      bar.className = "flat-toolbar";
-      bar.setAttribute("role", "toolbar");
-      bar.setAttribute("aria-label", "평면 지도 조작");
-      bar.innerHTML =
-        `<div class="flat-btn-group">` +
-          `<button type="button" data-flat-act="in" aria-label="평면 지도 확대">+ 확대</button>` +
-          `<button type="button" data-flat-act="out" aria-label="평면 지도 축소">− 축소</button>` +
-          `<button type="button" data-flat-act="rot" aria-label="평면 지도 90도 회전">↻ 회전</button>` +
-          `<button type="button" data-flat-act="reset" aria-label="평면 지도 정북·기본 화면으로 초기화">` +
-            `<svg class="flat-compass" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">` +
-              `<polygon points="9,1.5 12.5,9 9,7.6 5.5,9" fill="#DC2626"/>` +
-              `<polygon points="9,16.5 12.5,9 9,10.4 5.5,9" fill="#94A3B8"/>` +
-            `</svg>초기화` +
-          `</button>` +
-        `</div>` +
-        `<span class="flat-status" aria-live="polite">드래그 이동 · 확대·회전</span>`;
-      wrap.parentNode.insertBefore(bar, wrap);
+    let ctrl = wrap.querySelector(".flat-ctrl-group");
+    if (!ctrl) {
+      ctrl = document.createElement("div");
+      ctrl.className = "flat-ctrl-group";
+      ctrl.setAttribute("role", "group");
+      ctrl.setAttribute("aria-label", "평면 지도 조작");
+      ctrl.innerHTML =
+        `<button type="button" data-flat-act="in" title="확대" aria-label="확대">` +
+          `<svg viewBox="0 0 29 29" width="29" height="29" aria-hidden="true"><path fill="#333" d="M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5z"/></svg>` +
+        `</button>` +
+        `<button type="button" data-flat-act="out" title="축소" aria-label="축소">` +
+          `<svg viewBox="0 0 29 29" width="29" height="29" aria-hidden="true"><path fill="#333" d="M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-9z"/></svg>` +
+        `</button>` +
+        `<button type="button" data-flat-act="reset" title="방향 초기화 (끌어서 회전)" aria-label="방향 및 화면 초기화">` +
+          `<svg class="flat-compass" viewBox="0 0 29 29" width="29" height="29" aria-hidden="true"><path fill="#333" d="M10.5 14l4-8 4 8h-8z"/><path fill="#ccc" d="M10.5 16l4 8 4-8h-8z"/></svg>` +
+        `</button>`;
+      wrap.appendChild(ctrl);
     }
     let tip = wrap.querySelector(".flat-tip");
     if (!tip) {
@@ -542,24 +527,45 @@ function _setupFlatControls(svg) {
       wrap.appendChild(tip);
     }
     const ui = {
-      bar,
-      inBtn: bar.querySelector('[data-flat-act="in"]'),
-      outBtn: bar.querySelector('[data-flat-act="out"]'),
-      rotBtn: bar.querySelector('[data-flat-act="rot"]'),
-      resetBtn: bar.querySelector('[data-flat-act="reset"]'),
-      compass: bar.querySelector(".flat-compass"),
-      status: bar.querySelector(".flat-status"),
+      ctrl,
+      inBtn: ctrl.querySelector('[data-flat-act="in"]'),
+      outBtn: ctrl.querySelector('[data-flat-act="out"]'),
+      resetBtn: ctrl.querySelector('[data-flat-act="reset"]'),
+      compass: ctrl.querySelector(".flat-compass"),
       tip,
     };
     svg._flatUI = ui;
 
     ui.inBtn.addEventListener("click", () => _flatZoomRotateAt(svg, svg._flatState.scale * 1.32, svg._flatState.angle));
     ui.outBtn.addEventListener("click", () => _flatZoomRotateAt(svg, svg._flatState.scale / 1.32, svg._flatState.angle));
-    ui.rotBtn.addEventListener("click", () => {
-      const nextDeg = Math.round(svg._flatState.angle / 90) * 90 + 90;
-      _flatZoomRotateAt(svg, svg._flatState.scale, nextDeg);
+
+    // 나침반 버튼: 짧게 누르면 정북·기본 화면 초기화, 누른 채 좌우로 끌면 3D 지도처럼 회전
+    let compDrag = null;
+    ui.resetBtn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      compDrag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false };
+      try { ui.resetBtn.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    ui.resetBtn.addEventListener("click", () => _flatReset(svg));
+    ui.resetBtn.addEventListener("pointermove", (e) => {
+      if (!compDrag || e.pointerId !== compDrag.id) return;
+      const dx = e.clientX - compDrag.lastX;
+      compDrag.lastX = e.clientX;
+      if (!compDrag.moved && Math.abs(e.clientX - compDrag.startX) > 4) compDrag.moved = true;
+      if (compDrag.moved) _flatZoomRotateAt(svg, svg._flatState.scale, svg._flatState.angle + dx * 0.7);
+    });
+    const endComp = (e) => {
+      if (!compDrag || e.pointerId !== compDrag.id) return;
+      const wasMoved = compDrag.moved;
+      compDrag = null;
+      try { if (ui.resetBtn.hasPointerCapture && ui.resetBtn.hasPointerCapture(e.pointerId)) ui.resetBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (wasMoved) ui.resetBtn._skipClick = true;
+    };
+    ui.resetBtn.addEventListener("pointerup", endComp);
+    ui.resetBtn.addEventListener("pointercancel", endComp);
+    ui.resetBtn.addEventListener("click", () => {
+      if (ui.resetBtn._skipClick) { ui.resetBtn._skipClick = false; return; }
+      _flatReset(svg);
+    });
   }
 
   const clientToSvg = (clientX, clientY) => {
