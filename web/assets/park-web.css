@@ -190,6 +190,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
   .exit-options {grid-template-columns:1fr}
   .exit-option {padding:14px 16px}
 }
+@media(max-width:560px) {
+  .park-web .arr-chart-box {min-width:0;padding:12px 6px}
+  .park-web .arr-val,.park-web .arr-clock {font-size:12px}
+  .park-web .arr-rel {font-size:10.5px;letter-spacing:-0.03em}
+  .park-web .arr-chart-title {font-size:14px}
+  .park-web .arr-chart-legend,.park-web .arr-start-pill {font-size:12px}
+}
 
 /* 지도 저작권 표시(ⓘ)는 위의 'details summary' 크기 규칙을 받지 않게 — 48px로 늘어나 ⓘ가 두 개로 보이던 문제 */
 .park-web .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button {

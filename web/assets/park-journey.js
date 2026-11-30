@@ -23,15 +23,14 @@
     step = n;
     const car = ['parking', 'direction', 'guide'].includes(n);
     const carResult = travelMode === 'car' && (n === 'guide' || n === 'map');
-    const showArrivalBesideGuide = n === 'guide';
-    const result = n === 'guide' || n === 'transit' || n === 'map' || n === 'arrival';
+    const result = n === 'guide' || n === 'transit' || n === 'map';
     document.querySelectorAll('[data-journey]').forEach(el => {
       const key = el.dataset.journey;
-      el.hidden = !(key === n || (key === 'car' && car) || (key === 'result' && result) || (key === 'arrival' && showArrivalBesideGuide));
+      el.hidden = !(key === n || (key === 'car' && car) || (key === 'result' && result));
     });
-    $('carGuideLayout').classList.toggle('is-split', showArrivalBesideGuide);
-    $('arrivalHeading').hidden = !showArrivalBesideGuide;
-    $('visitorCard').setAttribute('aria-labelledby', showArrivalBesideGuide ? 'arrivalHeading' : 'journeyTitle');
+    $('carGuideLayout').classList.remove('is-split');
+    $('arrivalHeading').hidden = false;
+    $('visitorCard').setAttribute('aria-labelledby', 'arrivalHeading');
     document.querySelectorAll('[data-car]').forEach(el => {
       el.hidden = el.dataset.car !== n;
     });

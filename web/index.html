@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/style.css?v=8">
 <link rel="stylesheet" href="https://spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css">
-<link rel="stylesheet" href="assets/park-web.css?v=11">
+<link rel="stylesheet" href="assets/park-web.css?v=12">
 </head>
 <body class="park-web">
 <a class="skip-link" href="#journeyTitle">본문으로 바로가기</a>
@@ -42,6 +42,14 @@
     </div>
   </section>
 
+  <section class="card" id="visitorCard" data-journey="mode" aria-labelledby="arrivalHeading" hidden>
+    <h2 id="arrivalHeading">시간대별 예상 도착 비중</h2>
+    <div id="vfStatus" class="le-status" role="status">불러오는 중…</div>
+    <div id="vfChart" class="arr-chart-wrap"></div>
+    <div id="vfNote" hidden></div>
+    <p id="vfSrc" hidden></p>
+  </section>
+
   <section class="card" id="transitSection" data-journey="transit" hidden>
     <h2>가까운 지하철역</h2>
     <div class="gps-bar">
@@ -56,7 +64,6 @@
     <span id="walkSrc" hidden></span>
     <div class="topic-choices">
       <button type="button" data-topic="map">주변 도로와 도보 경로</button>
-      <button type="button" data-topic="arrival">시간대별 공연장 도착 관객수</button>
     </div>
   </section>
 
@@ -82,13 +89,6 @@
     <div id="egResult" role="status" style="margin-top:12px"></div>
     <p id="egWeather" class="eg-wx weather-line" role="status" hidden></p><p id="egSrc" hidden></p>
     </div>
-  </section>
-  <section class="card" id="visitorCard" data-journey="arrival" aria-labelledby="journeyTitle" hidden>
-    <h2 id="arrivalHeading" hidden>시간대별 예상 도착 비중</h2>
-    <div id="vfStatus" class="le-status" role="status">불러오는 중…</div>
-    <div id="vfChart" class="arr-chart-wrap"></div>
-    <div id="vfNote" hidden></div>
-    <p id="vfSrc" hidden></p>
   </section>
   </div>
 
@@ -116,6 +116,6 @@
 <script src="assets/visitor.js?v=all-park-3"></script>
 <script src="assets/parking_photo.js?v=1"></script>
 <script src="assets/exit_gate.js?v=all-park-9"></script>
-<script src="assets/park-journey.js?v=7"></script>
+<script src="assets/park-journey.js?v=8"></script>
 </body>
 </html>
