@@ -414,8 +414,322 @@ function _offsetScreenPts(pts, offsetPx) {
   });
 }
 
+const FLAT_MIN_SCALE = 0.6;
+const FLAT_MAX_SCALE = 3.8;
+const IDX_SYM = { "원활": "●", "서행": "▲", "정체": "■" };
+
+function _normDeg(deg) {
+  const r = ((Math.round(deg) % 360) + 360) % 360;
+  return r === 360 ? 0 : r;
+}
+
+function _clampFlatState(svg) {
+  const st = svg._flatState;
+  const meta = svg._flatMeta;
+  if (!st || !meta) return;
+  st.scale = Math.max(FLAT_MIN_SCALE, Math.min(FLAT_MAX_SCALE, st.scale));
+  const maxTx = meta.W * 0.85 * st.scale + meta.W * 0.25;
+  const maxTy = meta.H * 0.85 * st.scale + meta.H * 0.25;
+  st.tx = Math.max(-maxTx, Math.min(maxTx, st.tx));
+  st.ty = Math.max(-maxTy, Math.min(maxTy, st.ty));
+}
+
+function _applyFlatTransform(svg) {
+  const st = svg._flatState;
+  const meta = svg._flatMeta;
+  const vp = svg.querySelector(".flat-viewport");
+  if (!st || !meta || !vp) return;
+  _clampFlatState(svg);
+  const { cx, cy } = meta;
+  vp.setAttribute(
+    "transform",
+    `translate(${(cx + st.tx).toFixed(2)},${(cy + st.ty).toFixed(2)}) rotate(${st.angle.toFixed(2)}) scale(${st.scale.toFixed(4)}) translate(${(-cx).toFixed(2)},${(-cy).toFixed(2)})`
+  );
+  // 회전·확대해도 건물명·출구 캡슐·지하철역·내 위치 배지가 항상 똑바로 읽히도록 역회전 및 크기 보정
+  const inv = st.scale > 1 ? 1 / Math.pow(st.scale, 0.62) : 1;
+  const negA = (-st.angle).toFixed(2);
+  const invStr = inv.toFixed(3);
+  svg.querySelectorAll(".flat-upright").forEach((g) => {
+    const ax = g.dataset.ax, ay = g.dataset.ay;
+    g.setAttribute("transform", `translate(${ax},${ay}) rotate(${negA}) scale(${invStr}) translate(${-Number(ax)},${-Number(ay)})`);
+  });
+
+  // 툴바 UI(배율·각도·나침반·활성 상태) 동기화
+  const ui = svg._flatUI;
+  if (ui) {
+    const pct = Math.round(st.scale * 100);
+    const deg = _normDeg(st.angle);
+    const changed = Math.abs(st.scale - 1) > 0.02 || Math.abs(st.tx) > 4 || Math.abs(st.ty) > 4 || deg !== 0;
+    if (ui.compass) ui.compass.style.transform = `rotate(${st.angle.toFixed(1)}deg)`;
+    if (ui.resetBtn) ui.resetBtn.classList.toggle("is-active", changed);
+    if (ui.inBtn) ui.inBtn.disabled = st.scale >= FLAT_MAX_SCALE - 0.01;
+    if (ui.outBtn) ui.outBtn.disabled = st.scale <= FLAT_MIN_SCALE + 0.01;
+    if (ui.status) {
+      ui.status.textContent = changed ? (deg ? `${pct}% · ${deg}°` : `${pct}%`) : "드래그 이동 · 확대·회전";
+    }
+  }
+}
+
+function _flatZoomRotateAt(svg, nextScale, nextAngle, pivotX, pivotY) {
+  const st = svg._flatState;
+  const meta = svg._flatMeta;
+  if (!st || !meta) return;
+  const s0 = st.scale;
+  const s1 = Math.max(FLAT_MIN_SCALE, Math.min(FLAT_MAX_SCALE, nextScale));
+  const r = s1 / s0;
+  const da = ((nextAngle - st.angle) * Math.PI) / 180;
+  const cos = Math.cos(da), sin = Math.sin(da);
+  const fx = pivotX != null ? pivotX : meta.cx;
+  const fy = pivotY != null ? pivotY : meta.cy;
+  const vx = fx - (meta.cx + st.tx);
+  const vy = fy - (meta.cy + st.ty);
+  const vx1 = r * (vx * cos - vy * sin);
+  const vy1 = r * (vx * sin + vy * cos);
+  st.scale = s1;
+  st.angle = nextAngle;
+  st.tx = fx - meta.cx - vx1;
+  st.ty = fy - meta.cy - vy1;
+  _applyFlatTransform(svg);
+}
+
+function _flatReset(svg) {
+  if (!svg._flatState) return;
+  svg._flatState.tx = 0;
+  svg._flatState.ty = 0;
+  svg._flatState.scale = 1;
+  svg._flatState.angle = 0;
+  if (svg._flatUI && svg._flatUI.tip) svg._flatUI.tip.hidden = true;
+  _applyFlatTransform(svg);
+}
+
+function _setupFlatControls(svg) {
+  if (svg._flatBound) return;
+  svg._flatBound = true;
+  svg._flatState = { tx: 0, ty: 0, scale: 1, angle: 0 };
+  svg.setAttribute("tabindex", "0");
+  svg.setAttribute("role", "application");
+  svg.setAttribute("aria-label", "올림픽공원 평면 지도 (드래그 이동, +/- 확대·축소, R 회전, 0 초기화)");
+
+  const wrap = svg.parentElement;
+  if (wrap) {
+    let bar = wrap.previousElementSibling;
+    if (!bar || !bar.classList.contains("flat-toolbar")) {
+      bar = document.createElement("div");
+      bar.className = "flat-toolbar";
+      bar.setAttribute("role", "toolbar");
+      bar.setAttribute("aria-label", "평면 지도 조작");
+      bar.innerHTML =
+        `<div class="flat-btn-group">` +
+          `<button type="button" data-flat-act="in" aria-label="평면 지도 확대">+ 확대</button>` +
+          `<button type="button" data-flat-act="out" aria-label="평면 지도 축소">− 축소</button>` +
+          `<button type="button" data-flat-act="rot" aria-label="평면 지도 90도 회전">↻ 회전</button>` +
+          `<button type="button" data-flat-act="reset" aria-label="평면 지도 정북·기본 화면으로 초기화">` +
+            `<svg class="flat-compass" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">` +
+              `<polygon points="9,1.5 12.5,9 9,7.6 5.5,9" fill="#DC2626"/>` +
+              `<polygon points="9,16.5 12.5,9 9,10.4 5.5,9" fill="#94A3B8"/>` +
+            `</svg>초기화` +
+          `</button>` +
+        `</div>` +
+        `<span class="flat-status" aria-live="polite">드래그 이동 · 확대·회전</span>`;
+      wrap.parentNode.insertBefore(bar, wrap);
+    }
+    let tip = wrap.querySelector(".flat-tip");
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "flat-tip";
+      tip.setAttribute("role", "status");
+      tip.hidden = true;
+      wrap.appendChild(tip);
+    }
+    const ui = {
+      bar,
+      inBtn: bar.querySelector('[data-flat-act="in"]'),
+      outBtn: bar.querySelector('[data-flat-act="out"]'),
+      rotBtn: bar.querySelector('[data-flat-act="rot"]'),
+      resetBtn: bar.querySelector('[data-flat-act="reset"]'),
+      compass: bar.querySelector(".flat-compass"),
+      status: bar.querySelector(".flat-status"),
+      tip,
+    };
+    svg._flatUI = ui;
+
+    ui.inBtn.addEventListener("click", () => _flatZoomRotateAt(svg, svg._flatState.scale * 1.32, svg._flatState.angle));
+    ui.outBtn.addEventListener("click", () => _flatZoomRotateAt(svg, svg._flatState.scale / 1.32, svg._flatState.angle));
+    ui.rotBtn.addEventListener("click", () => {
+      const nextDeg = Math.round(svg._flatState.angle / 90) * 90 + 90;
+      _flatZoomRotateAt(svg, svg._flatState.scale, nextDeg);
+    });
+    ui.resetBtn.addEventListener("click", () => _flatReset(svg));
+  }
+
+  const clientToSvg = (clientX, clientY) => {
+    const rect = svg.getBoundingClientRect();
+    const meta = svg._flatMeta || { W: 760, H: 649 };
+    if (!rect.width || !rect.height) return [meta.W / 2, meta.H / 2];
+    return [((clientX - rect.left) / rect.width) * meta.W, ((clientY - rect.top) / rect.height) * meta.H];
+  };
+
+  // 포인터(마우스 드래그·우클릭 회전·모바일 한 손가락 이동·두 손가락 핀치 확대 및 동시 회전)
+  const ptrs = new Map();
+  let mode = null;
+  let lastSingle = null;
+  let downPos = null;
+  let dragged = false;
+  let pinchPrev = null;
+  let lastTap = { t: 0, x: 0, y: 0 };
+
+  const getPinchInfo = () => {
+    const arr = Array.from(ptrs.values());
+    const a = arr[0], b = arr[1];
+    return {
+      mx: (a.x + b.x) / 2,
+      my: (a.y + b.y) / 2,
+      dist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+      ang: Math.atan2(b.y - a.y, b.x - a.x),
+    };
+  };
+
+  svg.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+    if (ptrs.size === 1) {
+      mode = (e.button === 2 || e.shiftKey) ? "rotate" : "pan";
+      lastSingle = { x: e.clientX, y: e.clientY };
+      downPos = { x: e.clientX, y: e.clientY };
+      dragged = false;
+      pinchPrev = null;
+    } else if (ptrs.size === 2) {
+      mode = "pinch";
+      dragged = true;
+      pinchPrev = getPinchInfo();
+      svg.classList.add("is-dragging");
+    }
+  });
+
+  svg.addEventListener("pointermove", (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rect = svg.getBoundingClientRect();
+    const meta = svg._flatMeta;
+    if (!rect.width || !meta) return;
+    const scaleX = meta.W / rect.width;
+    const scaleY = meta.H / rect.height;
+
+    if (ptrs.size === 2 && mode === "pinch" && pinchPrev) {
+      const cur = getPinchInfo();
+      svg._flatState.tx += (cur.mx - pinchPrev.mx) * scaleX;
+      svg._flatState.ty += (cur.my - pinchPrev.my) * scaleY;
+      let dAng = ((cur.ang - pinchPrev.ang) * 180) / Math.PI;
+      if (dAng > 180) dAng -= 360;
+      if (dAng < -180) dAng += 360;
+      const [px, py] = clientToSvg(cur.mx, cur.my);
+      _flatZoomRotateAt(svg, svg._flatState.scale * (cur.dist / pinchPrev.dist), svg._flatState.angle + dAng, px, py);
+      pinchPrev = cur;
+      return;
+    }
+
+    if (ptrs.size === 1 && lastSingle) {
+      const dx = e.clientX - lastSingle.x;
+      const dy = e.clientY - lastSingle.y;
+      lastSingle = { x: e.clientX, y: e.clientY };
+      if (!dragged && downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) {
+        dragged = true;
+        svg.classList.add("is-dragging");
+      }
+      if (!dragged) return;
+      if (mode === "rotate") {
+        _flatZoomRotateAt(svg, svg._flatState.scale, svg._flatState.angle + dx * 0.45);
+      } else {
+        svg._flatState.tx += dx * scaleX;
+        svg._flatState.ty += dy * scaleY;
+        _applyFlatTransform(svg);
+      }
+    }
+  });
+
+  const endPointer = (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    try { if (svg.hasPointerCapture && svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (ptrs.size === 1) {
+      const rem = Array.from(ptrs.values())[0];
+      mode = "pan";
+      lastSingle = { x: rem.x, y: rem.y };
+      pinchPrev = null;
+      dragged = true;
+      return;
+    }
+    svg.classList.remove("is-dragging");
+    const wasTap = !dragged && e.type === "pointerup" && (e.pointerType !== "mouse" || e.button === 0);
+    mode = null;
+    lastSingle = null;
+    pinchPrev = null;
+
+    if (wasTap) {
+      const now = Date.now();
+      if (now - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 26) {
+        lastTap = { t: 0, x: 0, y: 0 };
+        if (svg._flatState.scale >= 3.0) {
+          _flatReset(svg);
+        } else {
+          const [px, py] = clientToSvg(e.clientX, e.clientY);
+          _flatZoomRotateAt(svg, svg._flatState.scale * 1.5, svg._flatState.angle, px, py);
+        }
+        return;
+      }
+      lastTap = { t: now, x: e.clientX, y: e.clientY };
+      const tip = svg._flatUI && svg._flatUI.tip;
+      if (tip) {
+        const hit = e.target && e.target.closest ? e.target.closest("[data-road-tip]") : null;
+        if (hit) {
+          tip.textContent = hit.getAttribute("data-road-tip");
+          tip.hidden = false;
+        } else {
+          tip.hidden = true;
+        }
+      }
+    }
+  };
+  svg.addEventListener("pointerup", endPointer);
+  svg.addEventListener("pointercancel", endPointer);
+
+  // 마우스 휠 확대·축소 (포인터 위치 기준)
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const [px, py] = clientToSvg(e.clientX, e.clientY);
+    _flatZoomRotateAt(svg, svg._flatState.scale * factor, svg._flatState.angle, px, py);
+  }, { passive: false });
+
+  // 키보드 조작(접근성): 방향키 이동, +/- 확대·축소, r 회전, 0 초기화
+  svg.addEventListener("keydown", (e) => {
+    const step = 48;
+    if (e.key === "+" || e.key === "=") {
+      e.preventDefault(); _flatZoomRotateAt(svg, svg._flatState.scale * 1.25, svg._flatState.angle);
+    } else if (e.key === "-" || e.key === "_") {
+      e.preventDefault(); _flatZoomRotateAt(svg, svg._flatState.scale / 1.25, svg._flatState.angle);
+    } else if (e.key === "r" || e.key === "R") {
+      e.preventDefault(); _flatZoomRotateAt(svg, svg._flatState.scale, Math.round(svg._flatState.angle / 90) * 90 + 90);
+    } else if (e.key === "0") {
+      e.preventDefault(); _flatReset(svg);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault(); svg._flatState.tx += step; _applyFlatTransform(svg);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault(); svg._flatState.tx -= step; _applyFlatTransform(svg);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault(); svg._flatState.ty += step; _applyFlatTransform(svg);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault(); svg._flatState.ty -= step; _applyFlatTransform(svg);
+    }
+  });
+}
+
 function drawRoadMap(svg, links, places, roads) {
   svg._mapArgs = [links, places, roads];
+  _setupFlatControls(svg);
   const { geom, shapes } = _ensureFlatAssets(svg);
 
   // GPS 주차 위치 카드와 동일한 올림픽공원 핵심 확대 영역 (실측 비율 유지 + 동서 균형 확보)
@@ -430,6 +744,7 @@ function drawRoadMap(svg, links, places, roads) {
   }
   const k = Math.cos(((minY + maxY) / 2) * Math.PI / 180);
   const W = 760, H = Math.round((W * (maxY - minY)) / ((maxX - minX) * k));
+  svg._flatMeta = { W, H, cx: W / 2, cy: H / 2 };
   const X = (lng) => ((lng - minX) / (maxX - minX)) * W;
   const Y = (lat) => H - ((lat - minY) / (maxY - minY)) * H;
   const ptsStr = (arr) => arr.map(([lng, lat]) => `${X(lng).toFixed(1)},${Y(lat).toFixed(1)}`).join(" ");
@@ -437,11 +752,11 @@ function drawRoadMap(svg, links, places, roads) {
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const ns = "http://www.w3.org/2000/svg";
-  const el = (tag, attrs, text) => {
+  const add = (parent, tag, attrs, text) => {
     const e = document.createElementNS(ns, tag);
     Object.entries(attrs).forEach(([a, v]) => e.setAttribute(a, v));
     if (text != null) e.textContent = text;
-    svg.appendChild(e);
+    parent.appendChild(e);
     return e;
   };
   svg.innerHTML = "";
@@ -458,8 +773,13 @@ function drawRoadMap(svg, links, places, roads) {
     svg._mapRO.observe(svg);
   }
 
-  // 1) 바깥 바탕 + 올림픽공원 녹지 영역
-  el("rect", { x: 0, y: 0, width: W, height: H, fill: "#F1F5F9" });
+  // 고정 배경(축소·회전·이동 시에도 바탕이 끊기지 않음) + 변환 뷰포트 그룹
+  add(svg, "rect", { x: 0, y: 0, width: W, height: H, fill: "#F1F5F9" });
+  const vp = add(svg, "g", { class: "flat-viewport" });
+  const el = (tag, attrs, text) => add(vp, tag, attrs, text);
+  const uprightAt = (ax, ay) => add(vp, "g", { class: "flat-upright", "data-ax": ax.toFixed(1), "data-ay": ay.toFixed(1) });
+
+  // 1) 올림픽공원 녹지 영역
   el("polygon", { points: ptsStr(FLAT_PARK_POLY), fill: "#E4F1E5" });
 
   // 2) 둘레 간선도로 + 공원 내부 차도 (park_card_geom.json)
@@ -477,28 +797,42 @@ function drawRoadMap(svg, links, places, roads) {
     });
   }
 
-  // 3) 서울시 실시간 58구간 도로 소통 색상 오버레이 (실제 굴곡 shape 우선 + 진행 방향 우측 차로 오프셋)
+  // 3) 서울시 실시간 58구간 도로 소통 색상 오버레이 (실제 굴곡 shape 우선 + 진행 방향 우측 차로 오프셋 + 탭 안내)
   (links || []).forEach((l) => {
     const r = roads && roads[l.id];
     const coords = (shapes && shapes[String(l.id)]) || [l.a, l.b];
     const rawPts = coords.map(([lng, lat]) => [X(lng), Y(lat)]);
     const isInterior = l.road && l.road.includes("사이길");
     const shifted = _offsetScreenPts(rawPts, isInterior ? 1.5 : 2.5);
-    const poly = el("polyline", {
-      points: screenStr(shifted),
+    const pts = screenStr(shifted);
+    const sym = r ? (IDX_SYM[r.idx] || "—") : "—";
+    const tipText = `${l.road} ${l.from}→${l.to}` + (r ? ` · ${sym} ${r.spd}km/h ${r.idx}` : " · — 수집값 없음");
+    el("polyline", {
+      points: pts,
       fill: "none",
       stroke: r ? (IDX_COLOR[r.idx] || "var(--none)") : "var(--none)",
       "stroke-width": r ? 4.6 : 2.8,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
       opacity: r ? 0.9 : 0.42,
+      "pointer-events": "none",
+    });
+    const hit = el("polyline", {
+      points: pts,
+      fill: "none",
+      stroke: "transparent",
+      "stroke-width": 14,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "data-road-tip": tipText,
+      class: "flat-road-hit",
     });
     const t = document.createElementNS(ns, "title");
-    t.textContent = `${l.road} ${l.from}→${l.to}` + (r ? ` · ${r.spd}km/h ${r.idx}` : " · 수집값 없음");
-    poly.appendChild(t);
+    t.textContent = tipText;
+    hit.appendChild(t);
   });
 
-  // 4) 국토부 실측 올림픽공원 주요 12동 건축물 도형 + 이름표
+  // 4) 국토부 실측 올림픽공원 주요 12동 건축물 도형 + 정방향 이름표
   const selectedVenue = places && places.dome ? (places.dome.name === "뮤즈라이브" ? "올림픽홀" : places.dome.name) : "KSPO DOME";
   if (geom && geom.blds) {
     geom.blds.forEach((b) => {
@@ -519,7 +853,8 @@ function drawRoadMap(svg, links, places, roads) {
         const cx = sx / b.pts.length, cy = sy / b.pts.length;
         const fs = isSelected ? 12.6 * S : 10.4 * S;
         const dy = b.name === "올림픽벨로드롬" ? -10 * S : (b.name === "우리금융아트홀" ? 11 * S : 0);
-        el("text", {
+        const g = uprightAt(cx, cy + dy);
+        add(g, "text", {
           x: cx.toFixed(1), y: (cy + dy + fs * 0.35).toFixed(1),
           "text-anchor": "middle", "font-size": fs.toFixed(1),
           "font-weight": isSelected ? 800 : 700,
@@ -532,11 +867,11 @@ function drawRoadMap(svg, links, places, roads) {
     el("circle", { cx: X(places.dome.lng), cy: Y(places.dome.lat), r: 8, fill: "#292F54", stroke: "#fff", "stroke-width": 2 });
   }
 
-  // 5) 지하철역 (범위 내 역만 표시 — 동2문 캡슐과 겹치지 않게 위·오른쪽 여백 배치)
+  // 5) 지하철역 (축소·이동 시 몽촌토성역까지 보이도록 전체 역 렌더, 동2문 캡슐과 겹침 방지)
   ((places && places.stations) || []).forEach((s) => {
-    if (s.lng < minX || s.lng > maxX || s.lat < minY || s.lat > maxY) return;
     const cx = X(s.lng), cy = Y(s.lat);
-    el("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: (5.2 * S).toFixed(1), fill: "#7b4fd6", stroke: "#FFFFFF", "stroke-width": (2 * S).toFixed(1) });
+    const g = uprightAt(cx, cy);
+    add(g, "circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: (5.2 * S).toFixed(1), fill: "#7b4fd6", stroke: "#FFFFFF", "stroke-width": (2 * S).toFixed(1) });
     const fs = 11 * S;
     const estW = s.name.length * fs * 0.92;
     const rightSpace = W - cx - 10 * S;
@@ -549,11 +884,11 @@ function drawRoadMap(svg, links, places, roads) {
         anchor = "end"; tx = cx - 8 * S; ty = cy - 6 * S;
       }
     } else {
-      anchor = rightSpace < estW ? "end" : "start";
+      anchor = rightSpace < estW && cx > 0 ? "end" : "start";
       tx = anchor === "end" ? cx - 8 * S : cx + 8 * S;
       ty = cy + fs * 0.35;
     }
-    el("text", {
+    add(g, "text", {
       x: tx.toFixed(1), y: ty.toFixed(1),
       "text-anchor": anchor, "font-size": fs.toFixed(1), "font-weight": 700,
       fill: "#5B21B6", stroke: "#FFFFFF", "stroke-width": (3.2 * S).toFixed(1), "paint-order": "stroke",
@@ -561,19 +896,20 @@ function drawRoadMap(svg, links, places, roads) {
   });
 
   // 6) 3개 출구 캡슐 배지 (북2문 · 동2문 · 남2문)
-  FLAT_GATES.forEach((g) => {
-    const cx = X(g.lng), cy = Y(g.lat);
+  FLAT_GATES.forEach((gInfo) => {
+    const cx = X(gInfo.lng), cy = Y(gInfo.lat);
     const pw = 60 * S, ph = 24 * S;
-    el("rect", {
+    const g = uprightAt(cx, cy);
+    add(g, "rect", {
       x: (cx - pw / 2).toFixed(1), y: (cy - ph / 2).toFixed(1),
       width: pw.toFixed(1), height: ph.toFixed(1), rx: (ph / 2).toFixed(1),
       fill: "#292F54", stroke: "#FFFFFF", "stroke-width": (2.2 * S).toFixed(1),
     });
-    el("text", {
+    add(g, "text", {
       x: cx.toFixed(1), y: (cy + 4.3 * S).toFixed(1),
       "text-anchor": "middle", "font-size": (12 * S).toFixed(1), "font-weight": 700,
       fill: "#FFFFFF",
-    }, g.name);
+    }, gInfo.name);
   });
 
   // 7) 이용자 GPS 위치 핀 (공원 내부 도로 위 보정, 오차 원 없음)
@@ -582,17 +918,20 @@ function drawRoadMap(svg, links, places, roads) {
     const uxLng = sn.dist <= 90 ? sn.lng : me.lng;
     const uxLat = sn.dist <= 90 ? sn.lat : me.lat;
     const ux = X(uxLng), uy = Y(uxLat);
-    el("circle", { cx: ux.toFixed(1), cy: uy.toFixed(1), r: (9 * S).toFixed(1), fill: "#DC2626", stroke: "#FFFFFF", "stroke-width": (2.8 * S).toFixed(1) });
+    const g = uprightAt(ux, uy);
+    add(g, "circle", { cx: ux.toFixed(1), cy: uy.toFixed(1), r: (9 * S).toFixed(1), fill: "#DC2626", stroke: "#FFFFFF", "stroke-width": (2.8 * S).toFixed(1) });
     const tagW = 88 * S, tagH = 25 * S;
     const tagX = Math.max(10, Math.min(W - tagW - 10, ux - tagW / 2));
     const tagY = uy - tagH - 13 * S < 8 ? uy + 13 * S : uy - tagH - 13 * S;
-    el("rect", { x: tagX.toFixed(1), y: tagY.toFixed(1), width: tagW.toFixed(1), height: tagH.toFixed(1), rx: (7 * S).toFixed(1), fill: "#DC2626" });
-    el("text", {
+    add(g, "rect", { x: tagX.toFixed(1), y: tagY.toFixed(1), width: tagW.toFixed(1), height: tagH.toFixed(1), rx: (7 * S).toFixed(1), fill: "#DC2626" });
+    add(g, "text", {
       x: (tagX + tagW / 2).toFixed(1), y: (tagY + tagH * 0.68).toFixed(1),
       "text-anchor": "middle", "font-size": (12 * S).toFixed(1), "font-weight": 700,
       fill: "#FFFFFF",
     }, "● 내 위치");
   }
+
+  _applyFlatTransform(svg);
 }
 
 function legendHTML() {
