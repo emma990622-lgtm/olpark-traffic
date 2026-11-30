@@ -328,109 +328,271 @@ async function loadCollectedFolder(folder) {
   return { folder, summary: s ? parseCSV(s) : [], roads: r ? parseCSV(r) : [] };
 }
 
-// ---------- 도로 지도 (SVG, 지도 타일 없이) ----------
+// ---------- 평면 지도 (SVG — GPS 주차 위치 카드와 동일한 공원 내부 도로·실측 건물 스타일) ----------
 const IDX_COLOR = { "원활": "var(--good)", "서행": "var(--warn)", "정체": "var(--bad)" };
-const HANEOL_WALKWAY_LINE = [
-  [127.130855, 37.516471], [127.129610, 37.517003], [127.128363, 37.517536],
-  [127.127977, 37.517700], [127.126976, 37.518210], [127.127450, 37.518680],
+const FLAT_PARK_POLY = [
+  [127.1162, 37.5166], [127.1228, 37.5140], [127.1280, 37.5120],
+  [127.1307, 37.5158], [127.1317, 37.5174], [127.1325, 37.5218],
+  [127.1286, 37.5237], [127.1230, 37.5260], [127.1176, 37.5254],
 ];
-const HANEOL_BRIDGE_SPAN = [[127.128363, 37.517536], [127.127977, 37.517700]];
+const FLAT_GATES = [
+  { id: "북2", name: "북2문", lat: 37.52385, lng: 127.12795 },
+  { id: "동2", name: "동2문", lat: 37.51585, lng: 127.13068 },
+  { id: "남2", name: "남2문", lat: 37.51405, lng: 127.12282 },
+];
+const FLAT_PRIMARY_BLDS = new Set(["KSPO DOME", "핸드볼경기장", "올림픽홀", "우리금융아트홀"]);
+const FLAT_BLD_LABELS = {
+  "KSPO DOME": "KSPO DOME",
+  "핸드볼경기장": "핸드볼경기장",
+  "올림픽홀": "올림픽홀",
+  "우리금융아트홀": "우리금융아트홀",
+  "올림픽수영장": "수영장",
+  "올림픽테니스장": "테니스장",
+  "올림픽벨로드롬": "벨로드롬",
+  "소마미술관": "소마미술관",
+};
+let _flatGeom = null;
+let _flatShapes = null;
+let _flatLoading = null;
+const _flatPendingSvgs = new Set();
+
+function _ensureFlatAssets(svg) {
+  if (_flatGeom !== null && _flatShapes !== null) return { geom: _flatGeom, shapes: _flatShapes };
+  if (svg) _flatPendingSvgs.add(svg);
+  if (!_flatLoading && typeof loadJSON === "function") {
+    _flatLoading = Promise.all([
+      loadJSON("park_card_geom.json").catch(() => null),
+      loadJSON("link_shapes.geojson").catch(() => null),
+    ]).then(([g, sh]) => {
+      _flatGeom = g || false;
+      const map = {};
+      if (sh && sh.features) {
+        sh.features.forEach((f) => {
+          if (f.properties && f.properties.id && f.geometry && f.geometry.coordinates) {
+            map[String(f.properties.id)] = f.geometry.coordinates;
+          }
+        });
+      }
+      _flatShapes = map;
+      _flatPendingSvgs.forEach((el) => {
+        if (el && el._mapArgs) drawRoadMap(el, ...el._mapArgs);
+      });
+      _flatPendingSvgs.clear();
+    });
+  }
+  return { geom: _flatGeom || null, shapes: _flatShapes || {} };
+}
+
+function _snapFlatRoad(geom, lng, lat) {
+  if (!geom || !geom.park) return { lng, lat, dist: Infinity };
+  let best = { lng, lat, dist: Infinity };
+  geom.park.forEach((way) => {
+    for (let k = 0; k < way.length - 1; k++) {
+      const [ax, ay] = way[k], [bx, by] = way[k + 1];
+      const dx = bx - ax, dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 > 0 ? ((lng - ax) * dx + (lat - ay) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const px = ax + t * dx, py = ay + t * dy;
+      const d = distMeters(lat, lng, py, px);
+      if (d < best.dist) best = { lng: px, lat: py, dist: d };
+    }
+  });
+  return best;
+}
+
+// 진행 방향 기준 우측 차로로 살짝 띄워 양방향 도로 색이 서로 가리지 않게 함
+function _offsetScreenPts(pts, offsetPx) {
+  if (!offsetPx || pts.length < 2) return pts;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (!len) return p;
+    return [p[0] - (dy / len) * offsetPx, p[1] + (dx / len) * offsetPx];
+  });
+}
 
 function drawRoadMap(svg, links, places, roads) {
-  const pts = [];
-  links.forEach((l) => { pts.push(l.a, l.b); });
-  places.lots.filter((x) => x.lat && x.kind !== "transfer").forEach((x) => pts.push([x.lng, x.lat]));
-  places.stations.forEach((x) => pts.push([x.lng, x.lat]));
-  const lngs = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
-  const pad = 0.002;
-  const minX = Math.min(...lngs) - pad, maxX = Math.max(...lngs) + pad;
-  const minY = Math.min(...lats) - pad, maxY = Math.max(...lats) + pad;
-  const k = Math.cos((minY + maxY) / 2 * Math.PI / 180);
-  const W = 760, H = Math.round(W * (maxY - minY) / ((maxX - minX) * k));
+  svg._mapArgs = [links, places, roads];
+  const { geom, shapes } = _ensureFlatAssets(svg);
+
+  // GPS 주차 위치 카드와 동일한 올림픽공원 핵심 확대 영역 (실측 비율 유지 + 동서 균형 확보)
+  let minX = 127.1156, maxX = 127.1342, minY = 37.5124, maxY = 37.5250;
+  const me = USER_GPS.loc;
+  const meNearPark = me && distMeters(me.lat, me.lng, 37.51916, 127.127514) <= 1800;
+  if (meNearPark) {
+    minX = Math.min(minX, me.lng - 0.0018);
+    maxX = Math.max(maxX, me.lng + 0.0018);
+    minY = Math.min(minY, me.lat - 0.0015);
+    maxY = Math.max(maxY, me.lat + 0.0015);
+  }
+  const k = Math.cos(((minY + maxY) / 2) * Math.PI / 180);
+  const W = 760, H = Math.round((W * (maxY - minY)) / ((maxX - minX) * k));
   const X = (lng) => ((lng - minX) / (maxX - minX)) * W;
   const Y = (lat) => H - ((lat - minY) / (maxY - minY)) * H;
+  const ptsStr = (arr) => arr.map(([lng, lat]) => `${X(lng).toFixed(1)},${Y(lat).toFixed(1)}`).join(" ");
+  const screenStr = (arr) => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const ns = "http://www.w3.org/2000/svg";
   const el = (tag, attrs, text) => {
     const e = document.createElementNS(ns, tag);
     Object.entries(attrs).forEach(([a, v]) => e.setAttribute(a, v));
     if (text != null) e.textContent = text;
-    svg.appendChild(e); return e;
+    svg.appendChild(e);
+    return e;
   };
   svg.innerHTML = "";
-  // 화면에 보이는 폭에 맞춰 글씨·점 크기를 정한다(viewBox 760을 휴대폰 약 300px로 줄여 보여서 글씨가 4~5px로 작아지던 문제).
-  // 접힌 '평면 지도'를 펼칠 때 실제 폭으로 다시 그린다.
-  svg._mapArgs = [links, places, roads];
-  const shownW = svg.getBoundingClientRect().width || 320;
-  const S = W / Math.max(240, shownW);           // 화면 1px = viewBox S
+
+  // 화면 폭에 맞춰 글씨·배지 크기를 보정하고, 접힌 평면 지도를 펼칠 때 실제 폭으로 다시 그린다.
+  const shownW = svg.getBoundingClientRect().width || 340;
+  const S = Math.max(1, Math.min(1.5, W / Math.max(300, shownW)));
   svg._drawnW = Math.round(shownW);
   if (!svg._mapRO && typeof ResizeObserver !== "undefined") {
-    // 숨겨져 있다가 보이거나 화면 폭이 바뀌면 그 폭으로 다시 그린다
     svg._mapRO = new ResizeObserver(() => {
       const w = Math.round(svg.getBoundingClientRect().width);
       if (w && Math.abs(w - svg._drawnW) > 8 && svg._mapArgs) drawRoadMap(svg, ...svg._mapArgs);
     });
     svg._mapRO.observe(svg);
   }
-  links.forEach((l) => {
+
+  // 1) 바깥 바탕 + 올림픽공원 녹지 영역
+  el("rect", { x: 0, y: 0, width: W, height: H, fill: "#F1F5F9" });
+  el("polygon", { points: ptsStr(FLAT_PARK_POLY), fill: "#E4F1E5" });
+
+  // 2) 둘레 간선도로 + 공원 내부 차도 (park_card_geom.json)
+  if (geom) {
+    (geom.major || []).forEach((way) => {
+      const p = ptsStr(way);
+      el("polyline", { points: p, fill: "none", stroke: "#94A3B8", "stroke-width": 10, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      el("polyline", { points: p, fill: "none", stroke: "#E2E8F0", "stroke-width": 6, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    });
+    (geom.park || []).forEach((way) => {
+      el("polyline", { points: ptsStr(way), fill: "none", stroke: "#94A3B8", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    });
+    (geom.park || []).forEach((way) => {
+      el("polyline", { points: ptsStr(way), fill: "none", stroke: "#FFFFFF", "stroke-width": 4.5, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    });
+  }
+
+  // 3) 서울시 실시간 58구간 도로 소통 색상 오버레이 (실제 굴곡 shape 우선 + 진행 방향 우측 차로 오프셋)
+  (links || []).forEach((l) => {
     const r = roads && roads[l.id];
-    const line = el("line", {
-      x1: X(l.a[0]), y1: Y(l.a[1]), x2: X(l.b[0]), y2: Y(l.b[1]),
+    const coords = (shapes && shapes[String(l.id)]) || [l.a, l.b];
+    const rawPts = coords.map(([lng, lat]) => [X(lng), Y(lat)]);
+    const isInterior = l.road && l.road.includes("사이길");
+    const shifted = _offsetScreenPts(rawPts, isInterior ? 1.5 : 2.5);
+    const poly = el("polyline", {
+      points: screenStr(shifted),
+      fill: "none",
       stroke: r ? (IDX_COLOR[r.idx] || "var(--none)") : "var(--none)",
-      "stroke-width": Math.min(4 * S, 9), "stroke-linecap": "round", opacity: 0.9,
+      "stroke-width": r ? 4.6 : 2.8,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      opacity: r ? 0.9 : 0.42,
     });
     const t = document.createElementNS(ns, "title");
-    const walkNote = String(l.id) === "1230085700" ? " · 위로 보행로가 지나가요" : "";
-    t.textContent = `${l.road} ${l.from}→${l.to}` + (r ? ` · ${r.spd}km/h ${r.idx}` : " · 수집값 없음") + walkNote;
-    line.appendChild(t);
+    t.textContent = `${l.road} ${l.from}→${l.to}` + (r ? ` · ${r.spd}km/h ${r.idx}` : " · 수집값 없음");
+    poly.appendChild(t);
   });
-  // 하부 차도(1230085700) 위로 지나가는 만남의광장~KSPO DOME 보행로(육교 아님 — 차가 아래로 지나가는 평평한 보행로, 주인 현장 확인)를 차도 위에 표시
-  const pedPts = HANEOL_WALKWAY_LINE.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
-  const [ba, bb] = HANEOL_BRIDGE_SPAN;
-  el("line", {
-    x1: X(ba[0]), y1: Y(ba[1]), x2: X(bb[0]), y2: Y(bb[1]),
-    stroke: "#92400e", "stroke-width": Math.min(4 * S, 9) + 4, "stroke-linecap": "butt",
-  });
-  el("line", {
-    x1: X(ba[0]), y1: Y(ba[1]), x2: X(bb[0]), y2: Y(bb[1]),
-    stroke: "#fde68a", "stroke-width": Math.min(4 * S, 9) + 1, "stroke-linecap": "butt",
-  });
-  const pedLine = el("polyline", {
-    points: pedPts, fill: "none", stroke: "#b45309",
-    "stroke-width": Math.max(3, 1.5 * S), "stroke-dasharray": `${(4 * S).toFixed(1)} ${(2.5 * S).toFixed(1)}`, "stroke-linecap": "round", "stroke-linejoin": "round",
-  });
-  const pedTitle = document.createElementNS(ns, "title");
-  pedTitle.textContent = "만남의광장~KSPO DOME 보행로 · 보행자 전용 · 아래로 차도가 지나가요";
-  pedLine.appendChild(pedTitle);
 
-  // 점과 이름: 화면에서 글씨 12px 안팎. 이름끼리 겹치면 위·아래·옆 자리를 차례로 찾아보고, 그래도 겹치면 이름만 뺀다(점은 남김).
-  const FS = 12 * S;
-  const placed = [];
-  const items = [];
-  const dot = (lng, lat, color, r, label, rank, bold) => items.push({ lng, lat, color, r: r * S, label, rank, bold });
-  const me = USER_GPS.loc;
-  if (me && me.lng >= minX && me.lng <= maxX && me.lat >= minY && me.lat <= maxY) dot(me.lng, me.lat, "var(--good-ink)", 6, "● 내 위치", 1, true);
-  dot(places.dome.lng, places.dome.lat, "var(--accent)", 7, places.dome.name || "KSPO DOME", 0, true);
-  places.stations.forEach((s) => dot(s.lng, s.lat, "#7b4fd6", 5, s.name, 2));
-  places.lots.filter((x) => x.lat && x.kind !== "transfer").forEach((x) =>
-    dot(x.lng, x.lat, "var(--ink-2)", 4, x.kind === "park" ? "공원 주차장" : x.name.replace(" 주차장", "").replace("올림픽공원 ", ""), x.kind === "park" ? 3 : 4));
-  items.forEach((d) => el("circle", { cx: X(d.lng), cy: Y(d.lat), r: d.r, fill: d.color, stroke: "#fff", "stroke-width": 1.5 * S }));
-  items.sort((a, b) => a.rank - b.rank).forEach((d) => {
-    if (!d.label) return;
-    const w = d.label.length * FS * 0.95, h = FS * 1.2;
-    const cx = X(d.lng), cy = Y(d.lat), g = d.r + 3 * S;
-    const spots = [[cx, cy - g - h * 0.25], [cx, cy + g + h * 0.85], [cx + g + w / 2, cy + h * 0.35], [cx - g - w / 2, cy + h * 0.35]];
-    const spot = spots.find(([x, y]) => {
-      const b = { l: x - w / 2, r: x + w / 2, t: y - h * 0.85, b: y + h * 0.15 };
-      if (b.l < 0 || b.r > W || b.t < 0 || b.b > H) return false;
-      return !placed.some((o) => b.l < o.r && b.r > o.l && b.t < o.b && b.b > o.t);
+  // 4) 국토부 실측 올림픽공원 주요 12동 건축물 도형 + 이름표
+  const selectedVenue = places && places.dome ? (places.dome.name === "뮤즈라이브" ? "올림픽홀" : places.dome.name) : "KSPO DOME";
+  if (geom && geom.blds) {
+    geom.blds.forEach((b) => {
+      if (!b.pts || b.pts.length < 3) return;
+      const isSelected = b.name === selectedVenue;
+      const isPrimary = FLAT_PRIMARY_BLDS.has(b.name);
+      el("polygon", {
+        points: ptsStr(b.pts),
+        fill: isSelected ? "#D5D9EE" : (isPrimary ? "#E6E9F5" : "#CBD5E1"),
+        stroke: isSelected ? "#292F54" : (isPrimary ? "#535B85" : "#64748B"),
+        "stroke-width": isSelected ? 2.6 : (isPrimary ? 1.8 : 1.3),
+        "stroke-linejoin": "round",
+      });
+      const lbl = FLAT_BLD_LABELS[b.name];
+      if (lbl) {
+        let sx = 0, sy = 0;
+        b.pts.forEach(([lng, lat]) => { sx += X(lng); sy += Y(lat); });
+        const cx = sx / b.pts.length, cy = sy / b.pts.length;
+        const fs = isSelected ? 12.6 * S : 10.4 * S;
+        const dy = b.name === "올림픽벨로드롬" ? -10 * S : (b.name === "우리금융아트홀" ? 11 * S : 0);
+        el("text", {
+          x: cx.toFixed(1), y: (cy + dy + fs * 0.35).toFixed(1),
+          "text-anchor": "middle", "font-size": fs.toFixed(1),
+          "font-weight": isSelected ? 800 : 700,
+          fill: isSelected ? "#292F54" : "#202334",
+          stroke: "rgba(255,255,255,0.9)", "stroke-width": (3 * S).toFixed(1), "paint-order": "stroke",
+        }, lbl);
+      }
     });
-    if (!spot) return;
-    const [x, y] = spot;
-    placed.push({ l: x - w / 2, r: x + w / 2, t: y - h * 0.85, b: y + h * 0.15 });
-    el("text", { x, y, "text-anchor": "middle", "font-size": FS.toFixed(1), fill: "var(--ink)", "font-weight": d.bold ? 800 : 700,
-      stroke: "#f8fafc", "stroke-width": (3 * S).toFixed(1), "paint-order": "stroke" }, d.label);
+  } else if (places && places.dome) {
+    el("circle", { cx: X(places.dome.lng), cy: Y(places.dome.lat), r: 8, fill: "#292F54", stroke: "#fff", "stroke-width": 2 });
+  }
+
+  // 5) 지하철역 (범위 내 역만 표시 — 동2문 캡슐과 겹치지 않게 위·오른쪽 여백 배치)
+  ((places && places.stations) || []).forEach((s) => {
+    if (s.lng < minX || s.lng > maxX || s.lat < minY || s.lat > maxY) return;
+    const cx = X(s.lng), cy = Y(s.lat);
+    el("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: (5.2 * S).toFixed(1), fill: "#7b4fd6", stroke: "#FFFFFF", "stroke-width": (2 * S).toFixed(1) });
+    const fs = 11 * S;
+    const estW = s.name.length * fs * 0.92;
+    const rightSpace = W - cx - 10 * S;
+    const nearDong2 = s.name.includes("올림픽공원");
+    let tx, ty, anchor;
+    if (nearDong2) {
+      if (rightSpace >= estW) {
+        anchor = "start"; tx = cx + 8 * S; ty = cy - 4 * S;
+      } else {
+        anchor = "end"; tx = cx - 8 * S; ty = cy - 6 * S;
+      }
+    } else {
+      anchor = rightSpace < estW ? "end" : "start";
+      tx = anchor === "end" ? cx - 8 * S : cx + 8 * S;
+      ty = cy + fs * 0.35;
+    }
+    el("text", {
+      x: tx.toFixed(1), y: ty.toFixed(1),
+      "text-anchor": anchor, "font-size": fs.toFixed(1), "font-weight": 700,
+      fill: "#5B21B6", stroke: "#FFFFFF", "stroke-width": (3.2 * S).toFixed(1), "paint-order": "stroke",
+    }, s.name);
   });
+
+  // 6) 3개 출구 캡슐 배지 (북2문 · 동2문 · 남2문)
+  FLAT_GATES.forEach((g) => {
+    const cx = X(g.lng), cy = Y(g.lat);
+    const pw = 60 * S, ph = 24 * S;
+    el("rect", {
+      x: (cx - pw / 2).toFixed(1), y: (cy - ph / 2).toFixed(1),
+      width: pw.toFixed(1), height: ph.toFixed(1), rx: (ph / 2).toFixed(1),
+      fill: "#292F54", stroke: "#FFFFFF", "stroke-width": (2.2 * S).toFixed(1),
+    });
+    el("text", {
+      x: cx.toFixed(1), y: (cy + 4.3 * S).toFixed(1),
+      "text-anchor": "middle", "font-size": (12 * S).toFixed(1), "font-weight": 700,
+      fill: "#FFFFFF",
+    }, g.name);
+  });
+
+  // 7) 이용자 GPS 위치 핀 (공원 내부 도로 위 보정, 오차 원 없음)
+  if (meNearPark) {
+    const sn = _snapFlatRoad(geom, me.lng, me.lat);
+    const uxLng = sn.dist <= 90 ? sn.lng : me.lng;
+    const uxLat = sn.dist <= 90 ? sn.lat : me.lat;
+    const ux = X(uxLng), uy = Y(uxLat);
+    el("circle", { cx: ux.toFixed(1), cy: uy.toFixed(1), r: (9 * S).toFixed(1), fill: "#DC2626", stroke: "#FFFFFF", "stroke-width": (2.8 * S).toFixed(1) });
+    const tagW = 88 * S, tagH = 25 * S;
+    const tagX = Math.max(10, Math.min(W - tagW - 10, ux - tagW / 2));
+    const tagY = uy - tagH - 13 * S < 8 ? uy + 13 * S : uy - tagH - 13 * S;
+    el("rect", { x: tagX.toFixed(1), y: tagY.toFixed(1), width: tagW.toFixed(1), height: tagH.toFixed(1), rx: (7 * S).toFixed(1), fill: "#DC2626" });
+    el("text", {
+      x: (tagX + tagW / 2).toFixed(1), y: (tagY + tagH * 0.68).toFixed(1),
+      "text-anchor": "middle", "font-size": (12 * S).toFixed(1), "font-weight": 700,
+      fill: "#FFFFFF",
+    }, "● 내 위치");
+  }
 }
 
 function legendHTML() {
@@ -439,8 +601,9 @@ function legendHTML() {
     <span><i style="background:var(--warn)"></i>▲ 서행</span>
     <span><i style="background:var(--bad)"></i>■ 정체</span>
     <span><i style="background:var(--none)"></i>— 수집값 없음</span>
-    <span><i style="background:#fde68a;border:1.5px solid #b45309;height:7px"></i>차도 위 보행로</span>
-    <span>● 보라: 지하철역 · 회색: 주차장</span></div>`;
+    <span><i style="background:#292F54;height:8px;border-radius:4px"></i>북2·동2·남2문 출구</span>
+    <span><i style="background:#7b4fd6;width:9px;height:9px;border-radius:50%"></i>지하철역</span>
+    <span><i style="background:#DC2626;width:9px;height:9px;border-radius:50%"></i>내 위치</span></div>`;
 }
 
 function groupByDate(events) {
