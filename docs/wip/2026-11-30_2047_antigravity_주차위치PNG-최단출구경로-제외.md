@@ -1,4 +1,0 @@
-- 누가: antigravity-주인
-- 시작 시각: 2026-11-30 20:47
-- 할 일: GPS 주차 위치 저장 PNG 카드(`parking_photo.js`)에서 최단 출구 경로선·출구 거리 요약 제거(주차 위치 확인 목적에 집중)
-- 만질 파일: web/assets/parking_photo.js, web/index.html, docs/context.md, docs/handoff/

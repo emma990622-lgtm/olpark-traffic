@@ -24,7 +24,6 @@
   };
 
   let _geomCache = null;
-  let _graphCache = null;
 
   function calcDist(lat1, lng1, lat2, lng2) {
     if (typeof distMeters === "function") return distMeters(lat1, lng1, lat2, lng2);
@@ -40,43 +39,9 @@
   }
 
   async function ensureGeom() {
-    if (_geomCache && _graphCache) return { geom: _geomCache, graph: _graphCache };
-    const geom = await loadJSON("park_card_geom.json");
-    const nodes = [];
-    const adj = [];
-    const getOrAdd = (lng, lat) => {
-      for (let i = 0; i < nodes.length; i++) {
-        if (calcDist(nodes[i][1], nodes[i][0], lat, lng) < 22) return i;
-      }
-      const idx = nodes.length;
-      nodes.push([lng, lat]);
-      adj.push([]);
-      return idx;
-    };
-    (geom.park || []).forEach((way) => {
-      if (!way || way.length < 2) return;
-      const pts = [way[0]];
-      for (let k = 0; k < way.length - 1; k++) {
-        const a = way[k], b = way[k + 1];
-        const d = calcDist(a[1], a[0], b[1], b[0]);
-        const steps = Math.max(1, Math.floor(d / 35));
-        for (let s = 1; s <= steps; s++) {
-          pts.push([a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps]);
-        }
-      }
-      for (let k = 0; k < pts.length - 1; k++) {
-        const u = getOrAdd(pts[k][0], pts[k][1]);
-        const v = getOrAdd(pts[k + 1][0], pts[k + 1][1]);
-        if (u !== v) {
-          const d = calcDist(nodes[u][1], nodes[u][0], nodes[v][1], nodes[v][0]);
-          adj[u].push([v, d]);
-          adj[v].push([u, d]);
-        }
-      }
-    });
-    _geomCache = geom;
-    _graphCache = { nodes, adj };
-    return { geom, graph: _graphCache };
+    if (_geomCache) return _geomCache;
+    _geomCache = await loadJSON("park_card_geom.json");
+    return _geomCache;
   }
 
   function snapToParkRoad(geom, lng, lat) {
@@ -96,44 +61,6 @@
     return best;
   }
 
-  function shortestRoadPath(graph, startLng, startLat, targetLng, targetLat) {
-    const { nodes, adj } = graph;
-    if (!nodes.length) return null;
-    const nearest = (lng, lat) => {
-      let bestI = 0, bestD = Infinity;
-      for (let i = 0; i < nodes.length; i++) {
-        const d = calcDist(lat, lng, nodes[i][1], nodes[i][0]);
-        if (d < bestD) { bestD = d; bestI = i; }
-      }
-      return bestI;
-    };
-    const s = nearest(startLng, startLat);
-    const t = nearest(targetLng, targetLat);
-    const dist = new Float64Array(nodes.length).fill(Infinity);
-    const prev = new Int32Array(nodes.length).fill(-1);
-    const vis = new Uint8Array(nodes.length);
-    dist[s] = 0;
-    for (let iter = 0; iter < nodes.length; iter++) {
-      let u = -1, best = Infinity;
-      for (let i = 0; i < nodes.length; i++) {
-        if (!vis[i] && dist[i] < best) { best = dist[i]; u = i; }
-      }
-      if (u === -1 || u === t) break;
-      vis[u] = 1;
-      for (const [v, w] of adj[u]) {
-        if (dist[u] + w < dist[v]) {
-          dist[v] = dist[u] + w;
-          prev[v] = u;
-        }
-      }
-    }
-    if (!isFinite(dist[t])) return null;
-    const pts = [];
-    for (let cur = t; cur !== -1; cur = prev[cur]) pts.push(nodes[cur]);
-    pts.reverse();
-    return { pts, meters: Math.round(dist[t]) };
-  }
-
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -144,7 +71,7 @@
     ctx.closePath();
   }
 
-  function renderCardCanvas(geom, graph, opts) {
+  function renderCardCanvas(geom, opts) {
     const snapped = snapToParkRoad(geom, opts.lng, opts.lat);
     const uxLng = snapped.dist <= 90 ? snapped.lng : opts.lng;
     const uxLat = snapped.dist <= 90 ? snapped.lat : opts.lat;
@@ -160,13 +87,6 @@
       MAP_RECT.x + ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * MAP_RECT.w,
       MAP_RECT.y + ((bounds.maxLat - lat) / (bounds.maxLat - bounds.minLat)) * MAP_RECT.h,
     ];
-
-    const gateRoutes = GATES.map((g) => {
-      const route = shortestRoadPath(graph, uxLng, uxLat, g.lng, g.lat);
-      const meters = route ? route.meters : Math.round(calcDist(uxLat, uxLng, g.lat, g.lng));
-      return { ...g, route, meters };
-    });
-    const chosenGate = [...gateRoutes].sort((a, b) => a.meters - b.meters)[0];
 
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
@@ -200,7 +120,7 @@
     const subText = opts.zoneLabel ? `확인 시각 ${timeStr}  ·  ${opts.zoneLabel}` : `확인 시각 ${timeStr}`;
     ctx.fillText(subText, 36, 110);
 
-    // 2. 평면 공원 지도 (공원 내부 차도 + 실측 건물 12동, 보행로 점선·GPS 오차 원 없음)
+    // 2. 평면 공원 지도 (공원 내부 차도 + 실측 건물 12동, 출구 경로선·보행로 점선·GPS 오차 원 없음)
     ctx.save();
     roundRect(ctx, MAP_RECT.x, MAP_RECT.y, MAP_RECT.w, MAP_RECT.h, 16);
     ctx.fillStyle = "#F1F5F9";
@@ -287,27 +207,11 @@
       }
     });
 
-    const [ux, uy] = project(uxLng, uxLat);
-    if (chosenGate && chosenGate.route && chosenGate.route.pts.length > 1) {
-      ctx.beginPath();
-      ctx.moveTo(ux, uy);
-      chosenGate.route.pts.forEach(([lng, lat]) => {
-        const [x, y] = project(lng, lat);
-        ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 8;
-      ctx.stroke();
-      ctx.strokeStyle = "#292F54";
-      ctx.lineWidth = 4.5;
-      ctx.stroke();
-    }
-
+    // 출구 위치 표시 (방면 선택 전 단계이므로 특정 출구 추천 없이 3개 문 동일 스타일로 표시)
     GATES.forEach((g) => {
       const [x, y] = project(g.lng, g.lat);
-      const isChosen = chosenGate && g.id === chosenGate.id;
       roundRect(ctx, x - 34, y - 14, 68, 28, 14);
-      ctx.fillStyle = isChosen ? "#292F54" : "#4E5261";
+      ctx.fillStyle = "#292F54";
       ctx.fill();
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 2.2;
@@ -319,6 +223,7 @@
     });
 
     // 내 주차 위치 핀
+    const [ux, uy] = project(uxLng, uxLat);
     ctx.beginPath();
     ctx.arc(ux, uy, 12, 0, Math.PI * 2);
     ctx.fillStyle = "#DC2626";
@@ -339,17 +244,26 @@
     ctx.fillText("● 내 주차 위치", tagX + tagW / 2, tagY + 20);
 
     // 지도 범례
-    roundRect(ctx, MAP_RECT.x + 12, MAP_RECT.y + MAP_RECT.h - 38, 224, 26, 6);
+    roundRect(ctx, MAP_RECT.x + 12, MAP_RECT.y + MAP_RECT.h - 38, 232, 26, 6);
     ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(MAP_RECT.x + 26, MAP_RECT.y + MAP_RECT.h - 25, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#DC2626";
     ctx.fill();
     ctx.textAlign = "left";
     ctx.font = `600 12px ${fontBase}`;
     ctx.fillStyle = "#334155";
-    ctx.fillText("● 내 주차   ━━ 출구 도로 경로", MAP_RECT.x + 22, MAP_RECT.y + MAP_RECT.h - 20);
+    ctx.fillText("내 주차 위치", MAP_RECT.x + 36, MAP_RECT.y + MAP_RECT.h - 20);
+    roundRect(ctx, MAP_RECT.x + 114, MAP_RECT.y + MAP_RECT.h - 30, 14, 10, 5);
+    ctx.fillStyle = "#292F54";
+    ctx.fill();
+    ctx.fillStyle = "#334155";
+    ctx.fillText("북2·동2·남2문 출구", MAP_RECT.x + 134, MAP_RECT.y + MAP_RECT.h - 20);
 
     ctx.restore();
 
-    // 3. 하단 요약 박스
+    // 3. 하단 요약 박스 (주차 위치 확인 전용 — 귀가 출구 추천은 방면 선택 후 제공)
     ctx.textAlign = "left";
     roundRect(ctx, 36, 660, 648, 128, 12);
     ctx.fillStyle = "#F6F7F9";
@@ -361,25 +275,24 @@
     ctx.font = `600 15px ${fontBase}`;
     ctx.fillStyle = "#626674";
     ctx.fillText("공원 내 확인 위치", 56, 690);
-    ctx.fillText("가장 가까운 출구 (내부 도로 기준)", 378, 690);
+    ctx.fillText("확인된 주차 구역", 378, 690);
 
     ctx.font = `700 22px ${fontBase}`;
     ctx.fillStyle = "#202334";
     ctx.fillText(opts.nearestLabel || opts.zoneLabel || "올림픽공원 내부", 56, 722);
 
     ctx.fillStyle = "#292F54";
-    ctx.fillText(`${chosenGate.name} · 약 ${chosenGate.meters}m`, 378, 722);
+    ctx.fillText(opts.zoneLabel || "올림픽공원 내부", 378, 722);
 
-    const distSummary = gateRoutes.map((g) => `${g.name} ${g.meters}m`).join("  ·  ");
     ctx.font = `500 14.5px ${fontBase}`;
     ctx.fillStyle = "#4E5261";
-    ctx.fillText(`출구별 공원 내부 도로 거리:  ${distSummary}`, 56, 766);
+    ctx.fillText("• 공연 종료 후 차를 찾을 때 참고용입니다. 빠른 귀가 출구는 방면 선택 후 비교하세요.", 56, 766);
 
     // 4. 개인정보·출처 안내
     ctx.font = `400 13px ${fontBase}`;
     ctx.fillStyle = "#626674";
     ctx.fillText("• 본 이미지는 내 기기에서만 생성되며 서버·브라우저 저장소에 위치가 저장되지 않습니다.", 36, 818);
-    ctx.fillText("• 공원 도로·건물: 국토부 GIS건물통합정보 · OpenStreetMap · 서울시 도시데이터 · ALL PARK", 36, 838);
+    ctx.fillText("• 공원 도로·건물: 국토부 GIS건물통합정보 · OpenStreetMap · ALL PARK", 36, 838);
 
     return { canvas, filename: `allpark-parking-${fileStamp}.png` };
   }
@@ -391,8 +304,8 @@
   }
 
   async function saveParkingLocationPhoto(opts) {
-    const { geom, graph } = await ensureGeom();
-    const { canvas, filename } = renderCardCanvas(geom, graph, opts);
+    const geom = await ensureGeom();
+    const { canvas, filename } = renderCardCanvas(geom, opts);
     const blob = await canvasToBlob(canvas);
 
     // 모바일(iOS·Android) 공유 시트 지원 시 앨범 저장/공유 우선 실행
