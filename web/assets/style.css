@@ -1734,6 +1734,16 @@ details#flat[open] {
   opacity: 0.65;
   cursor: default;
 }
+.gps-bar button.ghost.gps-save {
+  color: #ffffff;
+  border-color: var(--accent);
+  background: var(--accent);
+  font-weight: 700;
+}
+.gps-bar button.ghost.gps-save:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
 .gps-bar button.ghost.gps-off {
   color: var(--ink-2);
   border-color: var(--line-strong);

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/style.css?v=8">
 <link rel="stylesheet" href="https://spoqa.github.io/spoqa-han-sans/css/SpoqaHanSansNeo.css">
-<link rel="stylesheet" href="assets/park-web.css?v=10">
+<link rel="stylesheet" href="assets/park-web.css?v=11">
 </head>
 <body class="park-web">
 <a class="skip-link" href="#journeyTitle">본문으로 바로가기</a>
@@ -66,6 +66,7 @@
     <h2>주차 위치 선택</h2>
     <div class="gps-bar">
       <button type="button" class="ghost" id="egGpsBtn">현재 위치(GPS)로 주차한 곳 찾기</button>
+      <button type="button" class="ghost gps-save" id="egSavePhotoBtn" hidden>내 위치를 사진으로 저장</button>
       <button type="button" class="ghost gps-off" data-gps-off="1" hidden>위치 끄기</button>
       <span class="muted small" id="egGpsNote" role="status"></span>
     </div>
@@ -113,7 +114,8 @@
 <script src="assets/map3d.js?v=ped5"></script>
 <script src="assets/audience.js?v=all-park"></script>
 <script src="assets/visitor.js?v=all-park-3"></script>
-<script src="assets/exit_gate.js?v=all-park-8"></script>
+<script src="assets/parking_photo.js?v=1"></script>
+<script src="assets/exit_gate.js?v=all-park-9"></script>
 <script src="assets/park-journey.js?v=7"></script>
 </body>
 </html>

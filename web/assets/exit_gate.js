@@ -100,14 +100,39 @@
     selectZone(b.dataset.g);
   });
 
+  let lastGpsMatch = null;
+  const savePhotoBtn = $("egSavePhotoBtn");
   if ($("egGpsBtn")) {
     $("egGpsBtn").addEventListener("click", () => requestUserGPS({ trigger: "exitGate" }));
+  }
+  if (savePhotoBtn) {
+    savePhotoBtn.addEventListener("click", async () => {
+      if (!lastGpsMatch || typeof saveParkingLocationPhoto !== "function") return;
+      const gpsNote = $("egGpsNote");
+      savePhotoBtn.disabled = true;
+      savePhotoBtn.textContent = "사진 만드는 중…";
+      try {
+        const res = await saveParkingLocationPhoto(lastGpsMatch);
+        if (gpsNote && res && res.ok) {
+          gpsNote.textContent = "● 내 주차 위치 사진을 저장했어요 (기기 내 생성 · 서버 미전송)";
+        }
+      } catch (_) {
+        if (gpsNote) {
+          gpsNote.innerHTML = `<span class="chip warn">▲ 저장 실패</span> 잠시 후 다시 눌러 주세요.`;
+        }
+      } finally {
+        savePhotoBtn.disabled = false;
+        savePhotoBtn.textContent = "내 위치를 사진으로 저장";
+      }
+    });
   }
   onUserGPS((g) => {
     const gpsBtn = $("egGpsBtn"), gpsNote = $("egGpsNote");
     if (!gpsBtn || !gpsNote) return;
     gpsBtn.disabled = g.status === "loading";
     if (g.status === "loading") {
+      lastGpsMatch = null;
+      if (savePhotoBtn) savePhotoBtn.hidden = true;
       gpsBtn.textContent = "위치 확인 중…";
       gpsNote.textContent = "현재 위치 확인 중";
     } else if (g.status === "ok" && g.loc) {
@@ -116,18 +141,33 @@
         .map((r) => ({ ...r, dist: distMeters(g.loc.lat, g.loc.lng, r.lat, r.lng) }))
         .sort((a, b) => a.dist - b.dist)[0];
       if (nearest.dist <= 1200) {
-        if (g.source === "exitGate" || pick === null) selectZone(nearest.gate, g.source === "exitGate");
+        // GPS 확인 직후 자동으로 다음 단계로 넘어가지 않고 현재 화면에 머물러
+        // 추천 구역(✓)과 '내 위치를 사진으로 저장' 버튼을 바로 사용할 수 있게 한다.
+        if (g.source === "exitGate" || pick === null) selectZone(nearest.gate, false);
         const zoneLabel = nearest.gate === "other" ? "그 밖의 주차장" : `${GATE(nearest.gate)} 구역(${J.byEntry[nearest.gate].zones.join("·")})`;
+        lastGpsMatch = {
+          lat: g.loc.lat,
+          lng: g.loc.lng,
+          zoneLabel,
+          nearestLabel: nearest.label,
+        };
+        if (savePhotoBtn) savePhotoBtn.hidden = false;
         gpsNote.innerHTML =
-          `GPS 추천 구역 · ${zoneLabel}`;
+          `GPS 추천 구역 · ${zoneLabel} (사진 저장 후 아래 구역을 눌러 이동해요)`;
       } else {
+        lastGpsMatch = null;
+        if (savePhotoBtn) savePhotoBtn.hidden = true;
         gpsNote.innerHTML =
           "공원 밖 · 주차 구역 직접 선택";
       }
     } else if (g.status === "off") {
+      lastGpsMatch = null;
+      if (savePhotoBtn) savePhotoBtn.hidden = true;
       gpsBtn.textContent = "현재 위치(GPS)로 주차한 곳 찾기";
       gpsNote.textContent = "현재 위치 표시 해제";
     } else if (g.status === "denied" || g.status === "error" || g.status === "unsupported") {
+      lastGpsMatch = null;
+      if (savePhotoBtn) savePhotoBtn.hidden = true;
       gpsBtn.textContent = "현재 위치(GPS) 다시 확인";
       gpsNote.innerHTML = `<span class="chip warn">▲ 확인 안 됨</span> ${g.msg}`;
     }

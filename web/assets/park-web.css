@@ -54,6 +54,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
 .park-web .gps-bar {background:transparent;border:0;padding:0;gap:8px;margin:18px 0 24px;display:flex;flex-wrap:wrap}
 .park-web .gps-bar>span {flex-basis:100%;font-size:14px;line-height:1.7}
 .park-web button.ghost {font-size:14px;min-height:48px;padding:10px 14px;color:var(--accent);border:1px solid var(--line-strong);background:white;box-shadow:none;border-radius:6px}
+.park-web button.ghost.gps-save {color:#fff;border-color:var(--accent);background:var(--accent);font-weight:700}
+.park-web button.ghost.gps-save:not(:disabled):is(:hover,:focus-visible) {background:var(--accent-hover);border-color:var(--accent-hover)}
 .park-web .eg-zones {gap:10px}
 .park-web .eg-zones button {min-height:86px;border-radius:8px;background:white;box-shadow:none;padding:14px 12px;border:1px solid var(--line-strong);color:var(--ink)}
 .park-web .eg-zones button b {font-size:16px}.park-web .eg-zones button span {font-size:14px;line-height:1.65;color:var(--ink-2)}
