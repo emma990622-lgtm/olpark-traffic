@@ -518,5 +518,18 @@
 "rsvLink": "",
 "regDate": "2026-11-25 16:03:38",
 "_fetched": "2026-12-01"
+},
+{
+"evtSeq": 5188,
+"plc": "티켓링크 라이브 아레나(핸드볼경기장)",
+"title": "최유리 콘서트 2026 : 머무름 ENCORE",
+"beginDt": "2026-12-12",
+"endDt": "2026-12-13",
+"tm": "토 18시 / 일 17시",
+"ndTm": "120분",
+"evtLink": "https://www.ticketlink.co.kr/product/67410",
+"rsvLink": "",
+"regDate": "2026-12-01 11:15:49",
+"_fetched": "2026-12-01"
 }
 ]
