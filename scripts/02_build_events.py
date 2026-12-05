@@ -2,7 +2,7 @@
 
 입력: data/raw/olpark_events_2023_2026.json  (올림픽공원 홈페이지 일정안내 AJAX에서 받은 원본)
       data/raw/olpark_events_live.json       (scripts/28이 매일 새로 받는 같은 일정 — 같은 evtSeq면 이쪽이 우선)
-      data/processed/show_seller.csv         (scripts/28이 예매처 페이지에서 읽은 공연 시각·관람시간, 있으면 우선)
+      data/processed/show_seller.csv         (scripts/28이 예매처 페이지에서 읽은 공연 시각·관람시간·기간, 있으면 우선 — 회차 날짜도 예매처 기준)
 출력: data/processed/event_days.csv          (날짜별 공연 1행)
 """
 import csv, json, os, re, datetime as dt
@@ -241,6 +241,41 @@ def run_info(e, sel):
     return None, "", "park", seller, url, e.get("_fetched", "")
 
 
+
+# 예매처 문구의 공연 기간: '2027년 1월 15일(금) ~ 1월 17일(일)'
+RANGE_MARK = (r"(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:\s*\([월화수목금토일]\))?\s*[~∼～]\s*"
+              r"(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일")
+SELLER_PERIOD_DAYS = 14  # 공식 기간 앞뒤로 이만큼 안쪽의 날짜만 믿는다(예매 오픈일 같은 다른 날짜를 잘못 잡지 않게)
+
+
+def seller_period(text, times, beginDt, endDt):
+    """예매처가 공식 일정보다 정확하다(주인 결정 2026-12-05). 예매처 문구에 공연 기간(A ~ B)이 있으면 그 기간을,
+    날짜별 회차만 있으면 공식 기간에 그 날짜들까지 넣은 기간을 쓴다. 공식 기간과 크게 어긋나면(앞뒤 14일 밖) 공식 기간 그대로.
+    → (시작일, 끝일, 바뀌었는지)"""
+    b, en = dt.date.fromisoformat(beginDt), dt.date.fromisoformat(endDt)
+    lo_ok, hi_ok = b - dt.timedelta(days=SELLER_PERIOD_DAYS), en + dt.timedelta(days=SELLER_PERIOD_DAYS)
+    ok = lambda d: d is not None and lo_ok <= d <= hi_ok
+    s = normalize(text or "", True)
+    ranges = []
+    for m in re.finditer(RANGE_MARK, s):
+        try:
+            y1 = int(m.group(1)) if m.group(1) else (b.year + 1 if int(m.group(2)) < b.month else b.year)
+            d1 = dt.date(y1, int(m.group(2)), int(m.group(3)))
+            y2 = int(m.group(4)) if m.group(4) else (y1 + 1 if int(m.group(5)) < d1.month else y1)
+            d2 = dt.date(y2, int(m.group(5)), int(m.group(6)))
+        except ValueError:
+            continue
+        if ok(d1) and ok(d2) and d1 <= d2:
+            ranges.append((d1, d2))
+    if len(ranges) == 1:
+        nb, ne = ranges[0]
+    else:
+        dated = [dt.date.fromisoformat(k) for k, v in (times or {}).items()
+                 if isinstance(k, str) and k not in ("*", "HOL") and v]
+        dated = [d for d in dated if ok(d)]
+        nb, ne = min([b] + dated), max([en] + dated)
+    return nb, ne, (nb, ne) != (b, en)
+
 SELLERS = load_seller()
 rows = []
 for e in load_events():
@@ -256,6 +291,9 @@ for e in load_events():
         times, time_src = parse_times(sel["time_text"], e["beginDt"], True), "seller"
     if not times:  # 예매처 시각을 못 읽었으면 공식 일정 문구로
         times, time_src = parse_times(e["tm"], e["beginDt"], live), "park"
+    if time_src == "seller":  # 회차 날짜도 예매처 기준(공식 일정 기간과 다르면 예매처 기간)
+        b, en, _ = seller_period(sel["time_text"], times, e["beginDt"], e["endDt"])
+        span = (en - b).days + 1
     run = run_info(e, sel)
     long_run = span > 7  # 몇 주씩 이어지는 뮤지컬·어린이 공연
     has_wd = any(isinstance(k, int) or k in ("*", "HOL") for k in times)
