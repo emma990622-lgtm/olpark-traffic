@@ -1,0 +1,58 @@
+# 공연일 현장 비교 자동 작성: 수집기(olpark-collector)가 공연일에 모은 5분 간격 주차 대수를 화면의 예상과 견주어
+# docs/field/<공연일>.md 와 누적 표 docs/field/README.md 를 만든다. 화면(web/)은 바꾸지 않는다.
+# 하루 두 번(한국 시각 03:47, 09:47) 돌고, 새로 만든 것이 있을 때만 main에 올린다. 인증키 필요 없음.
+# Actions 탭에서 "Run workflow"로 바로 돌릴 수도 있다(day에 날짜를 넣으면 그날만 다시 만든다).
+name: field-check
+
+on:
+  schedule:
+    - cron: "47 18,0 * * *"   # GitHub 서버는 UTC 기준 → 한국 03:47, 09:47
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "다시 만들 공연일 (예: 2026-12-05). 비우면 자동으로 찾는다"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: field-check
+  cancel-in-progress: false
+
+jobs:
+  field:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 수집기 자료 받기
+        uses: actions/checkout@v4
+        with:
+          repository: emma990622-lgtm/olpark-collector
+          path: _collector
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 현장 비교 만들기
+        env:
+          DAY: ${{ github.event.inputs.day }}
+        run: |
+          if [ -n "$DAY" ]; then
+            python scripts/41_field_auto.py --collector _collector --day "$DAY"
+          else
+            python scripts/41_field_auto.py --collector _collector
+          fi
+          rm -rf _collector
+      - name: 점검
+        run: python scripts/check_all.py
+      - name: 결과 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/field
+          git add data/processed/field_check_*.json
+          if git diff --cached --quiet; then echo "새로 만든 것 없음"; exit 0; fi
+          git commit -m "현장 비교 자동 작성 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
+          git pull --rebase
+          git push
