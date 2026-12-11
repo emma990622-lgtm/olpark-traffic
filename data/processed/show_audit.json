@@ -1,5 +1,5 @@
 {
- "baseDay": "2026-12-11",
+ "baseDay": "2026-12-12",
  "events": {
   "5136": {
    "begin": "2026-11-28",
@@ -8,13 +8,10 @@
    "runFrom": "예매처",
    "runMin": 110,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "수목금 19시 30분 / 토 15시, 19시 / 일 14시 (일자별 공연 시간 변동 있으며, 상세페이지 참고 부탁드립니다. )",
    "sessions": {
-    "2026-12-11": [
-     "19:30"
-    ],
     "2026-12-12": [
      "15:00",
      "19:00"
@@ -83,7 +80,7 @@
    "runFrom": "예매처",
    "runMin": 120,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "2026년 12월 12일(토) 오후 6시 / 2026년 12월 13일(일) 오후 5시",
    "sessions": {
@@ -110,9 +107,6 @@
    "sellerOk": true,
    "sellerTime": "2026년 12월 11일(금) 오후 7시 / 2026년 12월 12일(토) 오후 5시 / 2026년 12월 13일(일) 오후 4시",
    "sessions": {
-    "2026-12-11": [
-     "19:00"
-    ],
     "2026-12-12": [
      "17:00"
     ],
@@ -132,7 +126,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "2026년 12월 24일(목) 8PM(KST) / 2026년 12월 25일(금) 5PM(KST) / 2026년 12월 26일(토) 5PM(KST)",
    "sessions": {
@@ -158,7 +152,7 @@
    "runFrom": "예매처",
    "runMin": 120,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "2026년 12월 18일(금) 오후 8시 / 2026년 12월 19일(토) 오후 6시 / 2026년 12월 20일(일) 오후 5시",
    "sessions": {
@@ -184,7 +178,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "- 공연 일시: 2027년 2월 4일(목) 오후 8시",
    "sessions": {
@@ -230,7 +224,7 @@
    "runFrom": "예매처",
    "runMin": 120,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "2026년 12월 31일(목) 9:00PM (KST) / 2027년 1월 1일(금) 7:00PM (KST) / 2027년 1월 2일(토) 6:00PM (KST) / 2027년 1월 3일(일) 6:00PM (KST)",
    "sessions": {
@@ -259,7 +253,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "2026.12.18 FRI 7PM / 12.19 SAT 6PM / 12.20 SUN 5PM (KST)",
    "sessions": {
@@ -314,7 +308,7 @@
    "runFrom": "예매처",
    "runMin": 150,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "2027년 1월 9일(토) 6PM (KST) / 2027년 1월 10일(일) 4PM (KST)",
    "sessions": {
@@ -389,7 +383,7 @@
    "runFrom": "예매처",
    "runMin": 70,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "화,수,목,금,일 11시, 14시 / 토 11시, 14시, 16시 30분 (월 공연없음) / * 1월 9일 14시, 16시 30분 / 1월 10일 11시, 14시, 16시 30분 / * 설당일 2월 7일 14시, 16시30분 / 설연휴 2월 8일 11시, 14시, 16시 30분 / 2월 9일 11시, 14시 / * 2월 10일 공연없음",
    "sessions": {
@@ -617,7 +611,7 @@
    "runFrom": "예매처",
    "runMin": 70,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "- 주말 및 공휴일 14시 / *단체 70인 이상부터 평일 단독 회차 공연이 가능합니다. / *휠체어석 및 동일 회차 20인 이상 관람 시 전화 문의 바랍니다. / 문의 : 010 5777 8883 / 010 3284 9012",
    "sessions": {
@@ -811,7 +805,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-11",
+   "sellerChecked": "2026-12-12",
    "sellerOk": true,
    "sellerTime": "공연 시간 정보 / 2026년 12월 18일(금) 7:30PM(KST) / 2026년 12월 19일(토) 6PM(KST) / 2026년 12월 20일(일) 5PM(KST) / * 예매 마감 시간 : 공연 전일 17시까지 / * 취소 마감 시간: 월~토 공연 전일 17시까지 / 일 공연 전일 11시까지",
    "sessions": {
@@ -888,7 +882,7 @@
    "venue": "우리금융아트홀"
   },
   {
-   "detail": "YES24 티켓 마지막으로 읽은 날 2026-12-04 (7일 전) → 그 뒤 바뀐 것은 반영 안 됨",
+   "detail": "YES24 티켓 마지막으로 읽은 날 2026-12-04 (8일 전) → 그 뒤 바뀐 것은 반영 안 됨",
    "evtSeq": 5172,
    "kind": "예매처 값 오래됨",
    "level": "참고",
