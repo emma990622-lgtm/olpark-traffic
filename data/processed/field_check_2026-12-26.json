@@ -1,0 +1,61 @@
+{
+ "date": "2026-12-26",
+ "start": "17:00",
+ "title": "2026 THE BOYZ CONCERT : ZENERATION III",
+ "built": "2026-12-26 22:29",
+ "points": 70,
+ "from": "16:51",
+ "to": "22:35",
+ "ghost": 419,
+ "gapsOver10min": 0,
+ "note": "근사 실제는 공원 주차장 전체 대수(실시간 값 − 안 닫힌 출차 기록 보정)로 잰 값이라 관객 차만 센 입출차 기록과 정의가 달라요. 지난 공연 한 회(2025-03-01)로 시험했을 때 근사 실제가 입출차 기록 기준보다 출차는 30분쯤 이르게 나왔어요. 방향을 보는 참고값이에요.",
+ "exit": {
+  "state": "found",
+  "peakAfterStart": 1671,
+  "detMin": 265,
+  "detTime": "21:25",
+  "low": 130,
+  "gone": 1541,
+  "lastMin": 335,
+  "half": {
+   "predLive": 271,
+   "predBefore": 206,
+   "obs": 265,
+   "diffLive": -6,
+   "diffBefore": 59
+  },
+  "most": {
+   "predLive": 310,
+   "predBefore": 251,
+   "obs": 305,
+   "diffLive": -5,
+   "diffBefore": 54
+  }
+ },
+ "auto": {
+  "runMin": 120,
+  "runFrom": "예매처",
+  "starts": [
+   "17:00"
+  ],
+  "plannedEnd": "19:00",
+  "decline": {
+   "from": "18:00",
+   "to": "18:05",
+   "v0": 1450,
+   "v1": 1427,
+   "startMin": 60,
+   "vsPlannedEnd": -60
+  },
+  "fastestHour": {
+   "from": "21:15",
+   "to": "22:10",
+   "cars": 870
+  },
+  "others": [
+   "올림픽홀 17:00 2026 박진영 콘서트 〈WET〉",
+   "우리금융아트홀 15:00·19:00 최현우 30주년 기념 공연 - LEG",
+   "핸드볼경기장 18:00 2026 CRUSH CONCERT ["
+  ]
+ }
+}
