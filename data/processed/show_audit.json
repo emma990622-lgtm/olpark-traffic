@@ -1,5 +1,5 @@
 {
- "baseDay": "2026-12-27",
+ "baseDay": "2026-12-28",
  "events": {
   "5136": {
    "begin": "2026-11-28",
@@ -8,13 +8,10 @@
    "runFrom": "예매처",
    "runMin": 110,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-27",
+   "sellerChecked": "2026-12-28",
    "sellerOk": true,
    "sellerTime": "수목금 19시 30분 / 토 15시, 19시 / 일 14시 (일자별 공연 시간 변동 있으며, 상세페이지 참고 부탁드립니다. )",
    "sessions": {
-    "2026-12-27": [
-     "14:00"
-    ],
     "2026-12-30": [
      "19:30"
     ],
@@ -44,7 +41,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-27",
+   "sellerChecked": "2026-12-28",
    "sellerOk": true,
    "sellerTime": "- 공연 일시: 2027년 2월 4일(목) 오후 8시",
    "sessions": {
@@ -90,7 +87,7 @@
    "runFrom": "예매처",
    "runMin": 120,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-27",
+   "sellerChecked": "2026-12-28",
    "sellerOk": true,
    "sellerTime": "2026년 12월 31일(목) 9:00PM (KST) / 2027년 1월 1일(금) 7:00PM (KST) / 2027년 1월 2일(토) 6:00PM (KST) / 2027년 1월 3일(일) 6:00PM (KST)",
    "sessions": {
@@ -112,26 +109,6 @@
    "url": "https://nol.yanolja.com/ticket/products/26015783",
    "venue": "KSPO DOME"
   },
-  "5179": {
-   "begin": "2026-12-24",
-   "end": "2026-12-27",
-   "parkTm": "목 오후 7시 30분 / 금 오후 6시 / 토 오후 5시 / 일 오후 4시",
-   "runFrom": "예매처",
-   "runMin": 120,
-   "seller": "멜론티켓",
-   "sellerChecked": "2026-12-27",
-   "sellerOk": true,
-   "sellerTime": "공연시간 / 2026년 12월 24일(목) ~ 12월 27일(일) / 목 오후 7시 30분 / 금 오후 6시 / 토 오후 5시 / 일 오후 4시",
-   "sessions": {
-    "2026-12-27": [
-     "16:00"
-    ]
-   },
-   "timeFrom": "예매처",
-   "title": "2026 THE BOYZ CONCERT : ZENERATION III",
-   "url": "https://ticket.melon.com/performance/index.htm?prodId=214321",
-   "venue": "KSPO DOME"
-  },
   "5180": {
    "begin": "2027-01-09",
    "end": "2027-01-10",
@@ -139,7 +116,7 @@
    "runFrom": "예매처",
    "runMin": 150,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-27",
+   "sellerChecked": "2026-12-28",
    "sellerOk": true,
    "sellerTime": "2027년 1월 9일(토) 6PM (KST) / 2027년 1월 10일(일) 4PM (KST)",
    "sessions": {
@@ -181,26 +158,6 @@
    "url": "https://ticket.melon.com/performance/index.htm?prodId=214353",
    "venue": "KSPO DOME"
   },
-  "5182": {
-   "begin": "2026-12-25",
-   "end": "2026-12-27",
-   "parkTm": "금 18시 30분 / 토 18시 / 일 17시",
-   "runFrom": "공식 일정",
-   "runMin": 120,
-   "seller": "티켓링크",
-   "sellerChecked": "",
-   "sellerOk": false,
-   "sellerTime": "",
-   "sessions": {
-    "2026-12-27": [
-     "17:00"
-    ]
-   },
-   "timeFrom": "공식 일정",
-   "title": "2026 CRUSH CONCERT [CRUSH H♥UR]",
-   "url": "https://www.ticketlink.co.kr/product/66999",
-   "venue": "핸드볼경기장"
-  },
   "5183": {
    "begin": "2027-01-09",
    "end": "2027-03-01",
@@ -208,7 +165,7 @@
    "runFrom": "예매처",
    "runMin": 70,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-27",
+   "sellerChecked": "2026-12-28",
    "sellerOk": true,
    "sellerTime": "화,수,목,금,일 11시, 14시 / 토 11시, 14시, 16시 30분 (월 공연없음) / * 1월 9일 14시, 16시 30분 / 1월 10일 11시, 14시, 16시 30분 / * 설당일 2월 7일 14시, 16시30분 / 설연휴 2월 8일 11시, 14시, 16시 30분 / 2월 9일 11시, 14시 / * 2월 10일 공연없음",
    "sessions": {
@@ -436,7 +393,7 @@
    "runFrom": "예매처",
    "runMin": 70,
    "seller": "NOL 티켓",
-   "sellerChecked": "2026-12-27",
+   "sellerChecked": "2026-12-28",
    "sellerOk": true,
    "sellerTime": "- 주말 및 공휴일 14시 / *단체 70인 이상부터 평일 단독 회차 공연이 가능합니다. / *휠체어석 및 동일 회차 20인 이상 관람 시 전화 문의 바랍니다. / 문의 : 010 5777 8883 / 010 3284 9012",
    "sessions": {
@@ -656,15 +613,6 @@
    "period": "11/28(토)~1/3(일)",
    "title": "최현우 30주년 기념 공연 - LEGACY",
    "venue": "우리금융아트홀"
-  },
-  {
-   "detail": "티켓링크 페이지는 읽지 않음 → 공식 일정 값만 씀",
-   "evtSeq": 5182,
-   "kind": "예매처 못 읽음",
-   "level": "참고",
-   "period": "12/25(금)~12/27(일)",
-   "title": "2026 CRUSH CONCERT [CRUSH H♥UR]",
-   "venue": "핸드볼경기장"
   },
   {
    "detail": "공식 일정에만 있는 날: 2/10(수) → 예매처를 따라 공연 없음으로 반영",
