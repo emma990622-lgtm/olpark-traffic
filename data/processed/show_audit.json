@@ -52,7 +52,7 @@
    "runFrom": "예매처",
    "runMin": 120,
    "seller": "멜론티켓",
-   "sellerChecked": "2027-01-01",
+   "sellerChecked": "2027-01-02",
    "sellerOk": true,
    "sellerTime": "공연시간 / 2027년 1월 22일(금) ~ 1월 24일(일) / 금 오후 8시 / 토 오후 6시 / 일 오후 4시",
    "sessions": {
@@ -124,7 +124,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "멜론티켓",
-   "sellerChecked": "2027-01-01",
+   "sellerChecked": "2027-01-02",
    "sellerOk": true,
    "sellerTime": "공연시간 / 2027년 1월 15일(금) ~ 1월 17일(일) / 금 오후 7 시 / 토, 일 오후 5 시",
    "sessions": {
@@ -352,7 +352,7 @@
    "runFrom": "",
    "runMin": null,
    "seller": "멜론티켓",
-   "sellerChecked": "2027-01-01",
+   "sellerChecked": "2027-01-02",
    "sellerOk": true,
    "sellerTime": "공연시간 / 2027년 1월 15일(금) ~ 1월 17일(일) / 금 오후 8시 / 토 오후 6시 / 일 오후 5시",
    "sessions": {
